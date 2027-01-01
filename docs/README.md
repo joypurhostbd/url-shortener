@@ -37,6 +37,9 @@ Welcome to the engineering and operations documentation for **JoypurHost URL Sho
 - [Developer Module](modules/developer.md) — Sanctum API key management, versioned REST API v1, and OpenAPI 3.1 specification
 - [Integration Module](modules/integration.md) — Slack slash commands, Zapier REST hooks, queued HMAC-signed webhooks, and WordPress companion plugin
 - [AI Copilot Module](modules/ai-copilot.md) — OpenAI, Gemini, and Claude slug/bio/insights generator with atomic monthly credit metering and rate limits
+- [Localization Module](modules/localization.md) — Easy Translation DB language manager, JSON import/export, and automatic locale switcher
+- [Appearance Module](modules/appearance.md) — 3 color schemes (default/light/dark), child themes, ADR-0005 Safe Template Editor, and ad slots
+- [CMS Module](modules/cms.md) — Built-in Blog, Custom Pages, and searchable Dedicated Help Center / FAQ
 
 ### Setup & Operations
 - [Local Development Guide](setup/local-development.md) — Herd, DBngin MariaDB/Redis, seeding, and testing

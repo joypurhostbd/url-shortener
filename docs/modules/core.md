@@ -50,6 +50,9 @@ Autoloaded via `modules/Core/composer.json`:
 | `Feature::AiCopilot` | `features.ai_copilot` | `true` |
 | `Feature::Integrations` | `features.integrations` | `true` |
 | `Feature::SocialLogins` | `features.social_logins` | `true` |
+| `Feature::Blog` | `features.blog` | `true` |
+| `Feature::HelpCenter` | `features.help_center` | `true` |
+| `Feature::Advertisements` | `features.advertisements` | `false` |
 
 ## Admin Panel Integration
 

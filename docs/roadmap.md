@@ -1,6 +1,6 @@
 # Roadmap & Feature Matrix
 
-> **Last updated:** 2027-01-01 · **Current Phase:** Phase 5 Verified (Next: Phase 6 CMS, Help Center, Translations & Themes)
+> **Last updated:** 2027-01-01 · **Current Phase:** Phase 6 Verified (Next: Phase 7 Hardened Web Installer, Signed 1-Click Updater & Production Hardening)
 
 ## Delivery Phases
 
@@ -12,7 +12,7 @@
 | **Phase 3** | Workspaces & Teams, Custom Domains (DNS verification), Campaigns & Link Rotator, Geo/Device Targeting, Custom Params & UTMs, Splash & Overlay & Media Pages, Pixel Tracking | **Verified** |
 | **Phase 4** | SaaS Plans, feature/quota enforcement, Invoices, PayPal, bKash (tokenized), Bank Transfer (manual approval), verified idempotent webhooks | **Verified** |
 | **Phase 5** | Developer REST API v1 + OpenAPI docs, Slack slash commands, Zapier REST hooks, outgoing webhooks, WordPress plugin, AI Copilot (metered credits), Social Logins | **Verified** |
-| **Phase 6** | Full-featured Blog, Custom Pages, Dedicated Help Center, Easy Translation (DB language manager), 3-scheme Themes + Child Themes + Safe Template Editor, Ads | Planned |
+| **Phase 6** | Full-featured Blog, Custom Pages, Dedicated Help Center, Easy Translation (DB language manager), 3-scheme Themes + Child Themes + Safe Template Editor, Ads | **Verified** |
 | **Phase 7** | Hardened Web Installer, Signed 1-Click Updater with Backup/Rollback (JoypurHost internal release channel), load testing, security audit, full production docs | Planned |
 
 ---
@@ -38,13 +38,13 @@ Status legend: `Planned` · `In Progress` · `Done` · `Verified`
 | 13 | Private Service Mode (admin-only account creation) | `Core`, `Identity` | 0 (flag), 1 (enforced) | Verified |
 | 14 | Anonymous User History (last 10 URLs) | `Link`, `Core` | 1 | Verified |
 | 15 | Social Logins (Google, Facebook, X) | `Identity` | 5 | Verified |
-| 16 | Easy Translation (DB language manager & menu) | `Localization` | 6 | Planned |
-| 17 | Full-Featured Blog | `Cms` | 6 | Planned |
-| 18 | Dedicated Help Center | `Cms` | 6 | Planned |
+| 16 | Easy Translation (DB language manager & menu) | `Localization` | 6 | Verified |
+| 17 | Full-Featured Blog | `Cms` | 6 | Verified |
+| 18 | Dedicated Help Center | `Cms` | 6 | Verified |
 | 19 | Advanced API System (Sanctum API keys + v1 endpoints) | `Developer` | 0 (Sanctum), 5 (API) | Verified |
 | 20 | URL Validation, Blacklist & Captcha (reCAPTCHA v3 / Turnstile) | `Moderation` | 1 | Verified |
 | 21 | Full-Featured Administration Panel (Filament 5) | Host + Module Plugins | 0 (shell), 1–7 | In Progress |
-| 22 | Responsive Template (3 Schemes incl. Dark Mode + Safe Template Editor + Child Themes) | `Appearance` | 6 | Planned |
+| 22 | Responsive Template (3 Schemes incl. Dark Mode + Safe Template Editor + Child Themes) | `Appearance` | 6 | Verified |
 | 23 | Quick & Easy Web Installer | `System` | 7 | Planned |
 | 24 | Hardened 1-Click Updater (signed releases + rollback) | `System` | 7 | Planned |
 | 25 | Feature Toggles & Platform Settings | `Core` | 0 | Verified |

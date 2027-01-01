@@ -1,73 +1,61 @@
-# Implementation Plan: Phase 5 — Developer REST API v1, Integrations (Slack, Zapier, WordPress), AI Copilot & Social Logins
+# Implementation Plan: Phase 6 — Blog, Custom Pages, Help Center, Easy Translation, Themes, Safe Template Editor & Ads
 
 ## 1. Objective
-- **User request:** Build Phase 5 of the JoypurHost URL Shortener internal SaaS on PHP 8.6 + Laravel 13 modular monolith:
-  1. **Advanced API System (`modules/Developer`):** Sanctum API key management, versioned REST API v1 (`/api/v1/*`), per-plan entitlement & rate-limit enforcement, and OpenAPI 3.1 spec + interactive developer docs portal.
-  2. **Slack, Zapier & WordPress Integrations (`modules/Integration` + `integrations/wordpress/`):** Signed Slack slash commands (`/shorten`), Zapier REST Hooks subscribe/unsubscribe, queued HMAC-signed outgoing webhooks for `link.created` and `link.clicked`, delivery logs, and a companion WordPress plugin.
-  3. **AI Copilot (`modules/AiCopilot`):** Pluggable OpenAI, Google Gemini, and Anthropic Claude providers generating short-link slug suggestions, Bio Page copy drafts, and Click Analytics insights, strictly metered with atomic monthly credits (`PlanQuota::MonthlyAiCredits`), per-feature credit costs, and per-minute rate limits.
-  4. **Social Logins (`modules/Identity`):** Instant OAuth 2.0 sign-in via Google, Facebook, and X (Twitter with PKCE), extending Fortify authentication while respecting `Feature::PrivateMode` and `Feature::Registration`.
-- **Current behavior:** Phases 0–4 are verified and committed (`12` enabled modules, `110/110` Pest + Arch tests passing, Larastan Level 7 with `0` errors). Laravel Sanctum (`personal_access_tokens`) and Billing quotas/features (`PlanFeature::ApiAccess`, `PlanFeature::AiCopilot`, `PlanQuota::MonthlyAiCredits`) are already provisioned in the database and enums, ready for Phase 5.
-- **Desired behavior:** All 4 new modules integrate cleanly into the modular monolith (`16` enabled modules), reuse existing single-source-of-truth Actions & Contracts with zero duplicate business logic, zero cross-module Eloquent model imports, zero hardcoded secrets/URLs, and full Filament 5 admin configurability.
+- **User request:** Build Phase 6 of the JoypurHost URL Shortener internal SaaS on PHP 8.6 + Laravel 13 modular monolith:
+  1. **Full-Featured Blog, Custom Pages & Dedicated Help Center (`modules/Cms`):** Manage blog categories/posts (with SEO metadata and view tracking), custom legal/marketing pages, and a searchable Help Center / FAQ with helpfulness voting — all inside Filament 5 with zero third-party CMS dependencies.
+  2. **Easy Translation (`modules/Localization`):** Database-backed Language Manager (create/edit/delete languages with LTR/RTL support, edit translation strings, JSON import/export) that automatically populates the live language switcher menu without redeployment.
+  3. **Responsive Template with 3 Schemes (Default / Light / Dark), Child Themes, ADR-0005 Safe Template Editor & Advertisements (`modules/Appearance`):** Manage parent/child themes, color schemes, safe CSS design tokens, sanitized custom CSS & header/footer snippets (strictly zero Blade/PHP execution per ADR-0005), and configurable ad slots (auto-hidden for paid plans when enabled).
+- **Current behavior:** Phases 0–5 are verified and committed (`16` enabled modules, `121/121` Pest + Arch tests passing, Larastan Level 7 with `0` errors). Currently the public homepage (`welcome.blade.php`) has no Blog, Help Center, Custom Pages, dynamic Language Switcher, Theme Token/Child-Theme system, or Ad Slot placements.
+- **Desired behavior:** Add 3 clean, decoupled modules (`Localization [1]`, `Appearance [2]`, `Cms [3]` → **19 enabled modules**) integrated seamlessly into the public homepage header/footer and Filament 5 `/admin`, preserving strict modular boundaries, zero XSS/RCE vectors, and 100% backward compatibility.
 
 ---
 
 ## 2. Repository Findings
-- **Application/framework versions (Verified):** PHP `8.6.1`, Laravel `13.49.0`, Sanctum `4.5.0`, Livewire `4.4.14`, Flux `2.22`, Filament `5.12.7`, `nwidart/laravel-modules` `13.7.0`, Pest `5.5` + Arch `5.0`, Larastan `3.16` (Level 7), Pint `1.33`.
+- **Application/framework versions (Verified):** PHP `8.6.1`, Laravel `13.49.0`, Livewire `4.4.14`, Flux `2.22`, Filament `5.12.7`, `nwidart/laravel-modules` `13.7.0`, Pest `5.5` + Arch `5.0`, Larastan `3.16` (Level 7), Pint `1.33`.
 - **Relevant architecture (Verified):**
-  - `12` active modules (`Core [0]`, `Analytics [1]`, `Billing [1]`, `Domain [1]`, `Team [1]`, `Moderation [2]`, `Pixel [2]`, `Splash [2]`, `BioPage [4]`, `Campaign [4]`, `QrCode [4]`, `Link [99]`).
-  - `User` already uses `Laravel\Sanctum\HasApiTokens` and `Spate\Permission\Traits\HasRoles`.
-  - `modules/Billing` already defines `PlanFeature::ApiAccess`, `PlanFeature::AiCopilot`, and `PlanQuota::MonthlyAiCredits` (`25` Free / `500` Pro / `5000` Business).
-  - `modules/Link` dispatches `LinkCreated(LinkData $link)` and `LinkClicked(...)` events — ideal decoupled hooks for `Integration` webhooks and Zapier REST Hooks.
-  - `bootstrap/app.php` already exempts `webhooks/billing/*` from CSRF and renders JSON exceptions for `api/*`; we will extend CSRF exemption to `webhooks/integrations/*` for Slack slash commands.
-  - `resources/views/pages/auth/login.blade.php` is the Fortify login view where conditional Social Login buttons will render only when at least one provider is enabled.
-  - `modules/Link/config/config.php` needs `'developer'`, `'integrations'`, `'ai-copilot'`, `'auth'` added to `reserved_slugs`.
-- **Working-tree state (Verified):** Branch `main`, clean working tree after commits `87d2b8c` and `2faa0dc`.
-- **Facts / assumptions / unknowns:**
-  - **Fact:** Using Laravel's native `Illuminate\Support\Facades\Http` for OpenAI/Gemini/Claude, OAuth2 (Google/Facebook/X with PKCE), Slack verification, and outgoing webhooks avoids PHP 8.6 third-party SDK incompatibilities and guarantees 100% deterministic `Http::fake()` testing.
-  - **Fact:** Local environment has no live OpenAI/Gemini/Claude/Google/Facebook/X/Slack API keys; all credentials are stored encrypted at rest via `Core\Contracts\SettingsRepository` (with `.env` fallbacks) and managed in Filament 5 admin settings pages.
+  - `16` active modules (`Core [0]` … `Link [99]`).
+  - `resources/views/welcome.blade.php` is the public landing page where Blog, Help Center, Pricing, Language Switcher, Theme CSS tokens, Scheme Switcher, Footer Custom Pages, and Ad Slots will render conditionally via safe module Blade partials (`@includeIf(...)`) without importing any module models in `app/`.
+  - `docs/architecture/decisions/ADR-0005-hardened-updater-and-template-editor.md` explicitly mandates that the Template Editor **never** executes arbitrary Blade/PHP — edits are restricted to child-theme CSS design tokens, sanitized custom CSS, and sanitized header/footer snippets.
+  - `modules/Link/config/config.php` defines `reserved_slugs`; needs `'blog'`, `'help'`, `'pages'`, `'locale'`, `'theme-scheme'` added so short-link slugs cannot shadow Phase 6 public routes.
+  - `bootstrap/app.php` registers web middleware; `ApplyActiveLocale` will be appended cleanly to apply the visitor's active DB-validated locale.
+- **Working-tree state (Verified):** Branch `main`, clean working tree after commits `1c858eb` and `dd015ba`.
 
 ---
 
 ## 3. Scope
 
 ### In scope
-1. **Incremental Host / Core / Link Enhancements:**
-   - `modules/Core`: add `Feature::AiCopilot`, `Feature::Integrations`, `Feature::SocialLogins`.
-   - `modules/Link`: extend `LinkRepository` contract with `findByPublicId(string $publicId): ?LinkData` and `paginateForUser(int $userId, ?int $workspaceId, int $perPage): LengthAwarePaginator` so `Developer` API never imports `Modules\Link\Models\Link`; reserve `developer`, `integrations`, `ai-copilot`, `auth` slugs.
-   - `bootstrap/app.php`: exempt `webhooks/integrations/*` from CSRF verification.
-   - `resources/views/pages/auth/login.blade.php`: render enabled Social Login buttons via `Identity` view partial.
-   - `resources/views/layouts/app/sidebar.blade.php`: add `AI Copilot`, `Developer API`, and `Integrations` navigation items.
-2. **`modules/Identity` (`priority: 3`):**
-   - Migration `2027_01_01_090000_create_social_accounts_table.php`.
-   - `SocialProvider` enum (`google`, `facebook`, `x`), `SocialUserData` DTO, `SocialOAuthProvider` contract, `GoogleOAuthProvider`, `FacebookOAuthProvider`, `XTwitterOAuthProvider` (OAuth 2.0 + PKCE S256), `SocialAuthManager`, `HandleSocialCallbackAction`.
-   - `SocialAuthController` (`/auth/social/{provider}/redirect`, `/auth/social/{provider}/callback`), login button partial, Filament `IdentityFilamentPlugin` + `ManageSocialAuthSettings` (`/admin/social-auth-settings`).
-3. **`modules/Developer` (`priority: 5`):**
-   - Middleware `EnsureApiAccess` (checks `Feature::Api`, `EntitlementChecker::assertFeatureEnabled(..., PlanFeature::ApiAccess)`, rate limiting).
-   - REST API v1 controllers (`/api/v1/me`, `/api/v1/domains`, `/api/v1/links` CRUD, `/api/v1/links/{publicId}/stats`, `/api/v1/openapi.json`) delegating 100% to existing Actions & Contracts (`LinkRepository`, `CreateShortLinkAction`, `UpdateShortLinkAction`, `DeleteShortLinkAction`, `DomainResolver`, `AnalyticsReader`).
-   - Livewire `ApiKeyManager` (`/developer`) for creating scoped Sanctum tokens (plain text shown once), revoking tokens, and viewing OpenAPI / code examples.
-   - Filament `DeveloperFilamentPlugin` + `ApiTokenResource` (`/admin/api-tokens`).
-4. **`modules/Integration` (`priority: 5`):**
-   - Migration `2027_01_01_090100_create_integrations_tables.php` (`webhook_endpoints`, `webhook_deliveries`, `slack_installations`).
-   - `WebhookEventType` enum (`link.created`, `link.clicked`), `WebhookEndpoint`, `WebhookDelivery`, `SlackInstallation` models, `WebhookPolicy`.
-   - Queued `DeliverWebhookJob` (SSRF check via `UrlSafetyChecker`, HMAC-SHA256 `X-JoypurHost-Signature`, 10s timeout, bounded retries, delivery logging) triggered by `LinkCreated` and `LinkClicked` listeners.
-   - Zapier REST Hooks API (`/api/v1/hooks`, `/api/v1/hooks/subscribe`, `/api/v1/hooks/{publicId}` — Sanctum auth + SSRF URL check).
-   - Signed Slack Slash Command endpoint (`POST /webhooks/integrations/slack/command` — fail-closed `v0=` HMAC-SHA256 + 5-minute replay check, delegates to `CreateShortLinkAction`).
-   - Livewire `IntegrationManager` (`/integrations`), Filament `IntegrationFilamentPlugin` (`WebhookEndpointResource`, `ManageIntegrationSettings`).
-   - Companion WordPress Plugin in `integrations/wordpress/joypurhost-shortener/` (`joypurhost-shortener.php`, `readme.txt`).
-5. **`modules/AiCopilot` (`priority: 5`):**
-   - Migration `2027_01_01_090200_create_ai_copilot_tables.php` (`ai_credit_ledgers`, `ai_usage_logs`).
-   - Enums `AiProviderDriver` (`openai`, `gemini`, `claude`), `AiFeature` (`slug_suggestions`, `bio_generator`, `click_insights` with configurable credit costs).
-   - Strategy contract `AiTextProvider` (`OpenAiProvider`, `GeminiProvider`, `ClaudeProvider`), `AiProviderManager`, atomic `AiCreditMeter` (`DB::transaction()` + `lockForUpdate()`, per-minute rate limit, automatic refund on upstream provider failure).
-   - Actions `GenerateSlugSuggestionsAction`, `GenerateBioDraftAction`, `GenerateClickInsightsAction` (uses `AnalyticsReader` contract).
-   - Livewire `AiCopilotWorkspace` (`/ai-copilot`), Filament `AiCopilotFilamentPlugin` (`AiUsageLogResource`, `ManageAiSettings`).
-6. **Tests & Living Documentation:**
-   - Feature tests for all 4 modules + `tests/Feature/Admin/Phase5AdminResourcesTest.php` + expand `tests/Arch/ArchitectureTest.php` to **16 modules**.
-   - Docs: `docs/modules/{identity,developer,integration,ai-copilot}.md`, `docs/integrations/wordpress.md`, update `docs/modules/{core,link}.md`, `docs/README.md`, `docs/architecture/modules.md`, `docs/roadmap.md`, `docs/progress-log.md`, `CHANGELOG.md`, `walkthrough.md`.
+1. **Core / Link / Host Incremental Updates:**
+   - `modules/Core`: add `Feature::Blog`, `Feature::HelpCenter`, `Feature::Advertisements`.
+   - `modules/Link/config/config.php`: reserve `'blog'`, `'help'`, `'pages'`, `'locale'`, `'theme-scheme'`.
+   - `bootstrap/app.php`: append `Modules\Localization\Http\Middleware\ApplyActiveLocale` to `web` middleware stack.
+   - `resources/views/welcome.blade.php`: integrate public nav links (Pricing, Blog, Help Center), dynamic Language Switcher, Light/Dark/Default scheme switcher, Theme CSS variables & sanitized header/footer snippets, Ad Slots (`home_top`, `home_bottom`), and dynamic published footer Custom Pages.
+2. **`modules/Localization` (`priority: 1`):**
+   - Migration `2027_01_01_100100_create_localization_tables.php` (`languages`, `translations`).
+   - DTO `LanguageData` (plain-array Redis-safe), Contract `TranslationManager`, Service `CachedTranslationManager` (plain-array Redis cache + immediate invalidation), helper `t_ui(string $key, ?string $default = null)`, Middleware `ApplyActiveLocale`, Controller `LocaleSwitchController` (`GET /locale/{code}`), Seeder `LocalizationSeeder` (`en` + `bn`), Blade partial `localization::partials.switcher`.
+   - Filament 5 `LocalizationFilamentPlugin`: `LanguageResource` (`/admin/languages`) & `TranslationResource` (`/admin/translations` with JSON import/export).
+3. **`modules/Appearance` (`priority: 2`):**
+   - Migration `2027_01_01_100200_create_appearance_tables.php` (`themes`, `ad_slots`).
+   - Enums `ColorScheme` (`default`, `light`, `dark`), `AdPlacement` (`home_top`, `home_bottom`, `splash_banner`, `bio_footer`, `blog_sidebar`).
+   - DTOs `ThemeData`, `AdSlotData` (plain-array Redis-safe), Contract `ThemeResolver`, Services `ThemeCssSanitizer` (blocks `</style>`, `@import`, `javascript:`, `expression(`, `<?php`, Blade tags), `SafeHtmlSanitizer` (blocks `<script>`, `on*`, `<?php`, Blade tags), `CachedThemeResolver` (resolves child-theme inheritance merging parent tokens + child overrides; hides ads for paid users via `EntitlementChecker` when `hide_for_paid_plans = true`).
+   - Controller `SchemeSwitchController` (`GET /theme-scheme/{scheme}`), Seeder `AppearanceSeeder` (3 schemes + child theme + 5 ad placements), Blade partials (`appearance::partials.head-theme`, `appearance::partials.scheme-switcher`, `appearance::partials.ad-slot`).
+   - Filament 5 `AppearanceFilamentPlugin`: `ThemeResource` (`/admin/themes` — Safe Template Editor + Clone Child Theme + Activate Theme) and `AdSlotResource` (`/admin/ad-slots`).
+4. **`modules/Cms` (`priority: 3`):**
+   - Migration `2027_01_01_100000_create_cms_tables.php` (`cms_blog_categories`, `cms_blog_posts`, `cms_pages`, `cms_help_categories`, `cms_help_articles`).
+   - Enum `ContentStatus` (`draft`, `published`), Service `SafeMarkdownRenderer` (`Str::markdown` with `html_input => 'strip'`, `allow_unsafe_links => false`).
+   - Public Controllers & Blade Views:
+     - `BlogController`: `GET /blog`, `GET /blog/category/{slug}`, `GET /blog/{slug}`
+     - `HelpCenterController`: `GET /help` (search `?q=`), `GET /help/{slug}`, `POST /help/{slug}/feedback` (rate-limited)
+     - `CustomPageController`: `GET /pages/{slug}`
+   - Seeder `CmsDefaultSeeder` (sample launch blog post, Terms & Privacy custom pages, Help Center category + 3 FAQ articles).
+   - Filament 5 `CmsFilamentPlugin`: `BlogCategoryResource`, `BlogPostResource`, `CustomPageResource`, `HelpCategoryResource`, `HelpArticleResource`.
+5. **Tests & Living Documentation:**
+   - Feature tests for `Cms` (Blog, Custom Pages, Help Center search/feedback, XSS stripping, feature flags), `Localization` (CRUD languages, auto-menu rendering, locale switch, JSON import/export, cache invalidation), `Appearance` (3 schemes, child-theme token inheritance, CSS/HTML sanitizer blocking RCE/XSS, ad-slot paid-plan hiding), `Phase6AdminResourcesTest`, and expand `tests/Arch/ArchitectureTest.php` to **19 modules**.
+   - Docs: `docs/modules/{cms,localization,appearance}.md`, update `docs/modules/core.md`, `docs/README.md`, `docs/architecture/modules.md`, `docs/roadmap.md`, `docs/progress-log.md`, `CHANGELOG.md`, `walkthrough.md`.
 
 ### Out of scope
-- Phase 6 features (Blog, Help Center, Easy Translation, 3-Scheme Themes + Safe Template Editor, Ads).
-- Phase 7 features (Web Installer, Signed 1-Click Updater, Production Deployment Runbook).
-- Live external API keys for OpenAI, Gemini, Claude, Google, Facebook, X, or Slack (all configured dynamically via Filament admin settings / `.env`).
+- Phase 7 features (Web Installer, Ed25519-Signed 1-Click Updater with Backup/Rollback, Production Deployment Runbook).
+- Raw PHP / Blade file editing from the web UI (explicitly prohibited by ADR-0005).
 
 ---
 
@@ -75,54 +63,51 @@
 
 | Step | File/module | Proposed change | Reason | Risk |
 |---|---|---|---|---|
-| 1 | `modules/Core`, `modules/Link`, `bootstrap/app.php` | Add 3 feature flags; add `LinkRepository` publicId/paginated lookup; reserve slugs; exempt `webhooks/integrations/*` from CSRF | Enable clean decoupled access for Phase 5 modules without model coupling | Low |
-| 2 | `modules/Identity` (`priority: 3`) & `login.blade.php` | Scaffold module, `social_accounts` migration, Google/Facebook/X OAuth2+PKCE providers, callback action, login buttons partial, Filament settings | Instant social login respecting Private Service Mode & Registration flags | Medium (OAuth state/PKCE & account-linking security) |
-| 3 | `modules/Developer` (`priority: 5`) | Scaffold module, Sanctum REST API v1 CRUD + stats + OpenAPI 3.1 JSON, `EnsureApiAccess` middleware, Livewire `/developer` key manager, Filament `/admin/api-tokens` | Expose versioned developer API reusing existing Actions | Low |
-| 4 | `modules/Integration` (`priority: 5`) & `integrations/wordpress/` | Scaffold module, webhook/Slack tables, queued HMAC-signed `DeliverWebhookJob`, Zapier REST hooks, signed Slack slash command, `/integrations` UI, Filament admin, WP companion plugin | Automate link shortening & real-time event notifications safely | Medium (SSRF & Slack signature verification) |
-| 5 | `modules/AiCopilot` (`priority: 5`) | Scaffold module, credit ledger & usage log tables, OpenAI/Gemini/Claude strategy providers, atomic `AiCreditMeter`, 3 generator Actions, `/ai-copilot` UI, Filament admin | Metered multi-provider AI copilot with rate limits & failure refund safety | Medium (credit concurrency & rate limits) |
-| 6 | `resources/views/layouts/app/sidebar.blade.php`, `modules_statuses.json` | Register 4 new modules (`16` total) and add sidebar links | Discover all modules & expose customer navigation | Low |
-| 7 | `modules/*/tests/Feature/*`, `tests/Feature/Admin/Phase5AdminResourcesTest.php`, `tests/Arch/ArchitectureTest.php` | Add comprehensive Phase 5 tests (`Http::fake()`, Sanctum, webhooks, credits, OAuth) and expand Arch tests to 16 modules | Independent verification of all Phase 5 requirements & boundaries | Low |
-| 8 | `docs/*`, `CHANGELOG.md` | Document all 4 new modules + WordPress plugin, update roadmap, progress log, changelog | Maintain living documentation per `AGENTS.md` | Low |
+| 1 | `modules/Core`, `modules/Link`, `bootstrap/app.php` | Add `Blog`, `HelpCenter`, `Advertisements` feature flags; reserve 5 slugs; register `ApplyActiveLocale` web middleware | Global toggles, slug collision defense, automatic locale application | Low |
+| 2 | `modules/Localization` (`priority: 1`) | Scaffold module, `languages` & `translations` tables, Redis-cached `TranslationManager`, `ApplyActiveLocale`, `/locale/{code}`, `LocalizationSeeder`, Filament resources | DB-backed Easy Translation & automatic language switcher | Low |
+| 3 | `modules/Appearance` (`priority: 2`) | Scaffold module, `themes` & `ad_slots` tables, `ThemeCssSanitizer` & `SafeHtmlSanitizer`, child-theme token resolver, `/theme-scheme/{scheme}`, `AppearanceSeeder`, Filament Safe Template Editor & Ad Slots | 3 color schemes, child themes, safe template editing (ADR-0005), monetization ads | Medium (sanitization must block XSS/RCE completely) |
+| 4 | `modules/Cms` (`priority: 3`) | Scaffold module, 5 CMS tables, `SafeMarkdownRenderer`, `/blog`, `/help`, `/pages/{slug}` views, `CmsDefaultSeeder`, 5 Filament resources | Built-in Blog, Custom Pages, and searchable Help Center | Low |
+| 5 | `resources/views/welcome.blade.php`, `database/seeders/DatabaseSeeder.php` | Wire public nav, language/scheme switchers, theme head tokens, ad slots, footer pages, and Phase 6 seeders | Unified public UX without host-to-module model coupling | Low |
+| 6 | `modules/*/tests/Feature/*`, `tests/Feature/Admin/Phase6AdminResourcesTest.php`, `tests/Arch/ArchitectureTest.php` | Add Phase 6 feature/security tests and expand Arch tests to 19 modules | Independent verification of CMS, translations, themes, sanitizers, and boundaries | Low |
+| 7 | `docs/*`, `CHANGELOG.md` | Document `Cms`, `Localization`, `Appearance` and update living docs | Maintain living documentation per `AGENTS.md` | Low |
 
 ---
 
 ## 5. Design and Compatibility
 - **Design choice and rationale:**
-  - **Zero Duplicate Domain Logic:** REST API v1 (`Developer`) and Slack Slash Commands (`Integration`) call the exact same `CreateShortLinkAction` / `UpdateShortLinkAction` / `DeleteShortLinkAction` as the Web UI — inheriting URL safety checks, SSRF guards, slug validation, plan quota checks, and `LinkCreated` event dispatching automatically.
-  - **Zero Third-Party SDK Bloat:** Native Laravel `Http` client powers OpenAI, Gemini, Claude, Google/Facebook/X OAuth2, and outgoing webhooks, keeping PHP 8.6 + Laravel 13 dependencies lean and 100% testable with `Http::fake()`.
-  - **Atomic Credit Metering with Rollback Safety:** `AiCreditMeter` reserves credits inside `DB::transaction()` + `lockForUpdate()` BEFORE calling the external AI API, and automatically refunds credits if the upstream HTTP call throws/fails — preventing both race-condition overspending and charging users for failed upstream errors.
-- **API/interface compatibility:** All existing Phases 0–4 routes, contracts, tests, and UIs remain untouched and backward-compatible. `LinkRepository` only adds two new methods (`findByPublicId`, `paginateForUser`).
+  - **ADR-0005 Safe Template Editor:** Child themes store structured CSS custom properties (`tokens` JSON) + sanitized CSS + sanitized header/footer snippets — giving full visual branding control and update-safe customization with zero RCE risk.
+  - **Plain-Array Redis Caching:** `CachedTranslationManager` and `CachedThemeResolver` serialize DTOs as plain arrays (`toArray()`/`fromArray()`), staying 100% compatible with Laravel 13's `allowed_classes => false` Redis unserialize hardening.
+  - **Shared Public Partials (`@includeIf`):** `welcome.blade.php` stays thin and resolves contracts (`TranslationManager`, `ThemeResolver`) cleanly without touching any module Eloquent models.
+- **API/interface compatibility:** Zero breaking changes to Phases 0–5 routes, APIs, tests, or modules.
 
 ---
 
 ## 6. Security and Data Integrity
-- **Authorization & Privacy:**
-  - Every API v1 endpoint enforces Sanctum authentication, `Feature::Api`, `PlanFeature::ApiAccess`, per-minute throttling, and `LinkPolicy` / ownership checks (`403` for cross-user access).
-  - Sanctum plain-text tokens are displayed once on creation and never stored in plain text.
-  - Outgoing webhook endpoints (both custom and Zapier) are validated through `Moderation\Contracts\UrlSafetyChecker` both at registration time AND at delivery time to block SSRF / private IP / loopback attacks; webhook signing secrets are stored encrypted (`Crypt::encryptString`).
-  - Slack slash commands require valid `X-Slack-Request-Timestamp` (within 300s) and `X-Slack-Signature` (`v0=HMAC-SHA256`, `hash_equals()`, fail-closed).
-  - Social Login enforces cryptographic session `state` (and PKCE `code_verifier` for X/Twitter), blocks new account creation when `Feature::PrivateMode` is ON or `Feature::Registration` is OFF, and prevents linking unverified third-party emails to arbitrary accounts.
-  - All external API keys/secrets (OpenAI, Gemini, Claude, Google, Facebook, X, Slack signing secret) are encrypted at rest via `Core\Contracts\SettingsRepository` (`encrypt: true`) and never exposed to client views or logs.
+- **XSS & RCE Defense:**
+  - `SafeMarkdownRenderer` strips raw HTML and disallows `javascript:` / `data:` links in Blog posts, Custom Pages, and Help articles.
+  - `ThemeCssSanitizer` strips `</style>`, `@import`, `expression(`, `javascript:`, `<?php`, `{{`, `{!!`, `@php` and validates hex colors.
+  - `SafeHtmlSanitizer` strips `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `on*=` event attributes, `javascript:` URLs, `<?php`, and Blade syntax.
+- **Access Control:** All Filament CMS, Language, Translation, Theme, and Ad Slot administration routes are restricted to `super-admin` and `admin`. Public Help Center feedback votes are rate-limited (`throttle:30,1`).
 
 ---
 
 ## 7. Database and Operations
-- **Migration/backfill:** 3 purely additive migrations (`2027_01_01_090000_create_social_accounts_table`, `2027_01_01_090100_create_integrations_tables`, `2027_01_01_090200_create_ai_copilot_tables`). Zero destructive changes to existing tables.
-- **Deployment order:** `composer dump-autoload`, `php artisan migrate`, `npm run build`, clear caches, ensure queue worker (`Supervisor`) is running for `DeliverWebhookJob`.
-- **Production impact:** Local development only (`D:\url-shortener`); no production actions executed without explicit authorization.
+- **Migration/backfill:** 3 additive migrations (`2027_01_01_100000_create_cms_tables`, `2027_01_01_100100_create_localization_tables`, `2027_01_01_100200_create_appearance_tables`). Zero destructive schema changes.
+- **Deployment order:** `composer dump-autoload`, `php artisan migrate`, seed idempotent Phase 6 seeders (`LocalizationSeeder`, `AppearanceSeeder`, `CmsDefaultSeeder`), `npm run build`, clear caches.
+- **Production impact:** Local development only (`D:\url-shortener`).
 
 ---
 
 ## 8. Implementation Sequence
-1. Extend `Core` (`Feature` enum), `Link` (`LinkRepository` + `reserved_slugs`), and `bootstrap/app.php` (CSRF exemption).
-2. Scaffold and implement `modules/Identity` (`priority: 3`) + conditional Social Login buttons on `login.blade.php`.
-3. Scaffold and implement `modules/Developer` (`priority: 5`) — REST API v1, OpenAPI 3.1 JSON, `/developer` UI, Filament `/admin/api-tokens`.
-4. Scaffold and implement `modules/Integration` (`priority: 5`) — Webhooks, Zapier REST Hooks, Slack Slash Commands, `/integrations` UI, Filament admin, and `integrations/wordpress/joypurhost-shortener/` plugin.
-5. Scaffold and implement `modules/AiCopilot` (`priority: 5`) — OpenAI/Gemini/Claude providers, atomic `AiCreditMeter`, 3 Actions, `/ai-copilot` UI, Filament admin.
-6. Update `sidebar.blade.php`, run `composer dump-autoload`, verify 16 enabled modules via `php artisan module:list`.
-7. Write Phase 5 feature tests + `Phase5AdminResourcesTest` + expand `tests/Arch/ArchitectureTest.php` to 16 modules.
-8. Run full verification suite (`migrate:fresh --seed`, Pint, Larastan Level 7, Vite build, full Pest suite) + live browser E2E on `http://url-shortener.test` (`/api/v1/openapi.json` & `/login` / developer docs).
-9. Update living documentation (`docs/*`, `CHANGELOG.md`, `walkthrough.md`) and create local Conventional Commits.
+1. Update `Core` (`Feature` enum), `Link` (`reserved_slugs`), and scaffold `Localization`, `Appearance`, `Cms`.
+2. Implement `modules/Localization` (`priority: 1`) + register `ApplyActiveLocale` in `bootstrap/app.php`.
+3. Implement `modules/Appearance` (`priority: 2`) — themes, child-theme inheritance, sanitizers, scheme switcher, ad slots, Filament Safe Template Editor.
+4. Implement `modules/Cms` (`priority: 3`) — Blog, Custom Pages, Help Center, safe markdown renderer, Filament resources.
+5. Integrate partials into `welcome.blade.php` and seeders into `DatabaseSeeder.php`.
+6. Dump autoload & verify **19 modules** via `php artisan module:list`.
+7. Write Phase 6 tests + `Phase6AdminResourcesTest` + 19-module `ArchitectureTest`.
+8. Run full verification suite (`migrate:fresh --seed`, Pint, Larastan Level 7, Vite build, full Pest suite) + live browser E2E on `http://url-shortener.test` (`/`, `/blog`, `/help`, `/pages/privacy-policy`, language & dark/light scheme switching).
+9. Update living docs (`docs/*`, `CHANGELOG.md`, `walkthrough.md`) and create local Conventional Commits.
 
 ---
 
@@ -130,34 +115,32 @@
 
 | Check | Command/procedure | Expected evidence | Required? |
 |---|---|---|---|
-| Module discovery | `composer dump-autoload; php artisan module:list` | **16 modules enabled** (`Identity [3]`, `Developer [5]`, `Integration [5]`, `AiCopilot [5]`, `Link [99]`) | Yes |
-| Migrations & seeders | `php artisan migrate:fresh --seed --no-interaction` | 25 migrations + 5 seeders pass on MariaDB 12.3.2 | Yes |
+| Module discovery | `composer dump-autoload; php artisan module:list` | **19 modules enabled** (`Localization [1]`, `Appearance [2]`, `Cms [3]`, `Link [99]`) | Yes |
+| Migrations & seeders | `php artisan migrate:fresh --seed --no-interaction` | 28 migrations + 8 seeders pass on MariaDB 12.3.2 | Yes |
 | Code style | `vendor\bin\pint --test` | Passed (`0` violations) | Yes |
-| Static analysis | `vendor\bin\phpstan analyse --memory-limit=1G` | Passed at **Level 7** (`0` errors across `app/` & 16 modules) | Yes |
-| Automated tests | `php artisan test` | All 110 existing + all new Phase 5 & 16-module Arch tests pass | Yes |
+| Static analysis | `vendor\bin\phpstan analyse --memory-limit=1G` | Passed at **Level 7** (`0` errors across `app/` & 19 modules) | Yes |
+| Automated tests | `php artisan test` | All 121 existing + all new Phase 6 & 19-module Arch tests pass | Yes |
 | Frontend build | `npm run build` | Clean Vite Plus bundle | Yes |
-| Live browser E2E | Browser subagent on `http://url-shortener.test` (`/api/v1/openapi.json` & `/login`) | HTTP 200 OpenAPI JSON + clean login page, 0 console/asset errors | Yes |
+| Live browser E2E | Browser subagent on `http://url-shortener.test` (`/`, `/blog`, `/help`, `/pages/privacy-policy`) | All HTTP 200, live language & theme switchers functional, 0 console/asset errors | Yes |
 
 ---
 
 ## 10. Acceptance Criteria
-- [ ] All 4 new modules (`Identity`, `Developer`, `Integration`, `AiCopilot`) are enabled (`16` total) and pass 16-module `ArchitectureTest` with zero cross-module model imports.
-- [ ] REST API v1 (`/api/v1/me`, `/api/v1/domains`, `/api/v1/links` CRUD + `/stats`, `/api/v1/openapi.json`) authenticates via Sanctum, enforces `Feature::Api` + `PlanFeature::ApiAccess`, enforces `LinkPolicy` isolation, and reuses `Link` Actions without duplication.
-- [ ] Slack slash command verifies `X-Slack-Signature` + replay window (fail-closed) and shortens links cleanly; Zapier REST Hooks + outgoing webhooks block SSRF URLs and deliver HMAC-signed payloads asynchronously on `LinkCreated`/`LinkClicked`.
-- [ ] Companion WordPress plugin (`integrations/wordpress/joypurhost-shortener/`) is clean, dynamic (no hardcoded URLs/tokens), and targets `/api/v1/links`.
-- [ ] AI Copilot supports OpenAI, Gemini, and Claude via `AiTextProvider`, enforces `PlanFeature::AiCopilot` + `PlanQuota::MonthlyAiCredits` + per-minute rate limits atomically, and refunds credits on upstream provider error.
-- [ ] Social Login (Google, Facebook, X with PKCE) verifies OAuth `state`, creates/links `social_accounts`, and blocks unauthorized registration under `Feature::PrivateMode` or disabled `Feature::Registration`.
-- [ ] All Filament 5 Phase 5 admin routes return `200` for `super-admin` and `403` for regular users.
+- [ ] All 3 new modules (`Localization`, `Appearance`, `Cms`) are enabled (`19` total) and pass 19-module `ArchitectureTest` with zero cross-module model imports.
+- [ ] Blog (`/blog`, `/blog/category/{slug}`, `/blog/{slug}`), Custom Pages (`/pages/{slug}`), and searchable Help Center (`/help`, `/help/{slug}`, feedback vote) render safely with stripped XSS.
+- [ ] Easy Translation DB Manager allows creating/editing/deleting languages and translations, importing/exporting JSON, and dynamically displays active languages in the public switcher menu.
+- [ ] Appearance supports 3 schemes (`default`, `light`, `dark`), child-theme token inheritance, ADR-0005 safe CSS/HTML sanitization (blocks `<script>`, `</style>`, `<?php`, Blade tags), and ad slots (respecting `hide_for_paid_plans`).
+- [ ] All Filament 5 Phase 6 admin resources return `200` for `super-admin` and `403` for regular users.
 - [ ] Pint (`0` violations), Larastan Level 7 (`0` errors), full Pest suite (100% pass), Vite build, live browser E2E, and living docs updates all pass.
 
 ---
 
 ## 11. Risks, Blockers, and Open Questions
-- **External API keys:** Real OpenAI/Gemini/Claude/Google/Facebook/X/Slack credentials are not stored in the repository; all integrations are verified deterministically via `Http::fake()` matching official provider schemas, and live keys are configured dynamically via Filament admin settings (encrypted) or `.env`.
+- None — all requirements align cleanly with ADR-0005 and the existing modular monolith architecture.
 
 ---
 
 ## 12. Approval
 - **Plan status:** Approved
-- **Approved scope:** Phase 5 — `modules/Identity`, `modules/Developer`, `modules/Integration`, `modules/AiCopilot`, WordPress companion plugin (`integrations/wordpress/joypurhost-shortener/`), 16-module Arch tests, and Living Documentation.
+- **Approved scope:** Phase 6 — `modules/Localization`, `modules/Appearance`, `modules/Cms`, public landing page integration, 19-module Arch tests, and Living Documentation.
 - **Approval evidence:** Explicitly approved by user (Sizar Babu) on 2027-01-01.

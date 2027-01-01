@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Phase 6 (Blog, Custom Pages, Help Center, Easy Translation, Themes & Ads)
+- Extended `modules/Core` with `Feature::Blog`, `Feature::HelpCenter`, `Feature::Advertisements`; reserved 5 public slugs in `modules/Link`; registered `ApplyActiveLocale` in `bootstrap/app.php`.
+- Created `modules/Localization` (`priority: 1`): DB-backed `languages` & `translations` tables, Redis-cached `TranslationManager`, `t_ui()` helper, automatic public language switcher (`/locale/{code}`), `LocalizationSeeder` (`en` + `bn`), and Filament `/admin/languages` & `/admin/translations` (with JSON bulk import).
+- Created `modules/Appearance` (`priority: 2`): `themes` & `ad_slots` tables, 3 color schemes (`default`/`light`/`dark`), child-theme inheritance, ADR-0005 `ThemeCssSanitizer` & `SafeHtmlSanitizer` (defense-in-depth at write & read time), `/theme-scheme/{scheme}` switcher, ad-free paid subscriber support, `AppearanceSeeder`, and Filament `/admin/themes` (Safe Template Editor) & `/admin/ad-slots`.
+- Created `modules/Cms` (`priority: 3`): Blog (`/blog`, categories, SEO meta), Custom Pages (`/pages/{slug}` + dynamic footer links), searchable Help Center (`/help` + helpfulness feedback), `SafeMarkdownRenderer`, `CmsDefaultSeeder`, and 5 Filament resources.
+- Updated `resources/views/welcome.blade.php` and expanded `tests/Arch/ArchitectureTest.php` dynamically across all 19 active modules.
+
 ### Added — Phase 5 (Developer API v1, Slack/Zapier/WordPress Integrations, AI Copilot & Social Logins)
 - Extended `modules/Core` with `Feature::AiCopilot`, `Feature::Integrations`, `Feature::SocialLogins`; exempted `webhooks/integrations/*` from CSRF in `bootstrap/app.php`.
 - Created `modules/Identity` (`priority: 3`): Google, Facebook, and X (OAuth 2.0 + PKCE S256) social logins respecting `Feature::PrivateMode` & `Feature::Registration`, `social_accounts` table, conditional `/login` buttons, and `/admin/social-auth-settings`.
