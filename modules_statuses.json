@@ -14,5 +14,8 @@
     "Identity": true,
     "Developer": true,
     "Integration": true,
-    "AiCopilot": true
+    "AiCopilot": true,
+    "Localization": true,
+    "Appearance": true,
+    "Cms": true
 }

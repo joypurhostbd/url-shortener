@@ -1,0 +1,11 @@
+{
+    "name": "Localization",
+    "alias": "localization",
+    "description": "Database-backed Easy Translation manager with dynamic language switcher and JSON import/export.",
+    "keywords": ["localization", "i18n", "translations", "languages"],
+    "priority": 1,
+    "providers": [
+        "Modules\\Localization\\Providers\\LocalizationServiceProvider"
+    ],
+    "files": []
+}

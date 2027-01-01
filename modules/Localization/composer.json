@@ -1,0 +1,14 @@
+{
+    "name": "joypurhost/localization-module",
+    "description": "Localization module for JoypurHost URL Shortener",
+    "autoload": {
+        "psr-4": {
+            "Modules\\Localization\\": "app/",
+            "Modules\\Localization\\Database\\Factories\\": "database/factories/",
+            "Modules\\Localization\\Database\\Seeders\\": "database/seeders/"
+        },
+        "files": [
+            "app/Support/helpers.php"
+        ]
+    }
+}

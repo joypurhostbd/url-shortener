@@ -1,0 +1,11 @@
+{
+    "name": "Appearance",
+    "alias": "appearance",
+    "description": "3-scheme responsive themes (default/light/dark), child themes, ADR-0005 safe template editor, and advertisement slots.",
+    "keywords": ["appearance", "themes", "dark-mode", "child-themes", "ads"],
+    "priority": 2,
+    "providers": [
+        "Modules\\Appearance\\Providers\\AppearanceServiceProvider"
+    ],
+    "files": []
+}

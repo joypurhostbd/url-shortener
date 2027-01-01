@@ -19,6 +19,9 @@ $modules = [
     'Developer',
     'Integration',
     'AiCopilot',
+    'Localization',
+    'Appearance',
+    'Cms',
 ];
 
 arch('no debug helpers left in application or modules')

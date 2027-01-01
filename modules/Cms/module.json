@@ -1,0 +1,11 @@
+{
+    "name": "Cms",
+    "alias": "cms",
+    "description": "Full-featured Blog, Custom Pages, and Dedicated Help Center / FAQ managed inside Filament 5.",
+    "keywords": ["cms", "blog", "pages", "help-center", "faq"],
+    "priority": 3,
+    "providers": [
+        "Modules\\Cms\\Providers\\CmsServiceProvider"
+    ],
+    "files": []
+}
