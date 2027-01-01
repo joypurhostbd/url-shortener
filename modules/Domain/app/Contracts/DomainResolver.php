@@ -1,0 +1,30 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Modules\Domain\Contracts;
+
+use Modules\Domain\Data\DomainData;
+
+interface DomainResolver
+{
+    public function resolveByHost(string $host): ?DomainData;
+
+    public function resolveById(int $id): ?DomainData;
+
+    public function defaultDomain(): DomainData;
+
+    /**
+     * @return list<DomainData>
+     */
+    public function activeSystemDomains(): array;
+
+    /**
+     * All active hostnames managed by the platform (used for loop prevention).
+     *
+     * @return list<string>
+     */
+    public function allActiveHosts(): array;
+
+    public function invalidateCache(?string $host = null, ?int $id = null): void;
+}

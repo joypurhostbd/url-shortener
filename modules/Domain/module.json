@@ -1,0 +1,14 @@
+{
+    "name": "Domain",
+    "alias": "domain",
+    "description": "Manages system and custom short domains with cached host resolution.",
+    "keywords": [
+        "domain",
+        "short-domain"
+    ],
+    "priority": 1,
+    "providers": [
+        "Modules\\Domain\\Providers\\DomainServiceProvider"
+    ],
+    "files": []
+}

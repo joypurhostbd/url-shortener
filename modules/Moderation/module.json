@@ -1,0 +1,16 @@
+{
+    "name": "Moderation",
+    "alias": "moderation",
+    "description": "URL safety checks, SSRF prevention, dynamic blacklist rules, and pluggable Captcha verification.",
+    "keywords": [
+        "moderation",
+        "blacklist",
+        "captcha",
+        "security"
+    ],
+    "priority": 2,
+    "providers": [
+        "Modules\\Moderation\\Providers\\ModerationServiceProvider"
+    ],
+    "files": []
+}

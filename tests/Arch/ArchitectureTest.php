@@ -12,16 +12,69 @@ arch('all module classes declare strict types')
 
 arch('host application does not access module Eloquent models directly')
     ->expect('App')
-    ->not->toUse('Modules\Core\Models');
+    ->not->toUse([
+        'Modules\Core\Models',
+        'Modules\Domain\Models',
+        'Modules\Moderation\Models',
+        'Modules\Link\Models',
+    ]);
+
+arch('Core module does not access other modules models')
+    ->expect('Modules\Core')
+    ->not->toUse([
+        'Modules\Domain\Models',
+        'Modules\Moderation\Models',
+        'Modules\Link\Models',
+    ]);
+
+arch('Domain module does not access other modules models')
+    ->expect('Modules\Domain')
+    ->not->toUse([
+        'Modules\Core\Models',
+        'Modules\Moderation\Models',
+        'Modules\Link\Models',
+    ]);
+
+arch('Moderation module does not access other modules models')
+    ->expect('Modules\Moderation')
+    ->not->toUse([
+        'Modules\Core\Models',
+        'Modules\Domain\Models',
+        'Modules\Link\Models',
+    ]);
+
+arch('Link module does not access other modules models')
+    ->expect('Modules\Link')
+    ->not->toUse([
+        'Modules\Core\Models',
+        'Modules\Domain\Models',
+        'Modules\Moderation\Models',
+    ]);
 
 arch('controllers do not use the DB facade directly')
-    ->expect(['App\Http\Controllers', 'Modules\Core\Http\Controllers'])
+    ->expect([
+        'App\Http\Controllers',
+        'Modules\Core\Http\Controllers',
+        'Modules\Domain\Http\Controllers',
+        'Modules\Moderation\Http\Controllers',
+        'Modules\Link\Http\Controllers',
+    ])
     ->not->toUse('Illuminate\Support\Facades\DB');
 
-arch('core contracts are interfaces')
-    ->expect('Modules\Core\Contracts')
+arch('module contracts are interfaces')
+    ->expect([
+        'Modules\Core\Contracts',
+        'Modules\Domain\Contracts',
+        'Modules\Moderation\Contracts',
+        'Modules\Link\Contracts',
+    ])
     ->toBeInterfaces();
 
-arch('core enums are backed enums')
-    ->expect('Modules\Core\Enums')
+arch('module enums are backed enums')
+    ->expect([
+        'Modules\Core\Enums',
+        'Modules\Domain\Enums',
+        'Modules\Moderation\Enums',
+        'Modules\Link\Enums',
+    ])
     ->toBeEnums();

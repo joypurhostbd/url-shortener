@@ -1,0 +1,15 @@
+{
+    "name": "Link",
+    "alias": "link",
+    "description": "Core URL shortener CRUD, Base62 slug generation, Redis-cached redirect engine, and anonymous history.",
+    "keywords": [
+        "link",
+        "url-shortener",
+        "redirect"
+    ],
+    "priority": 3,
+    "providers": [
+        "Modules\\Link\\Providers\\LinkServiceProvider"
+    ],
+    "files": []
+}

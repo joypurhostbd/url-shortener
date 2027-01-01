@@ -6,6 +6,7 @@ namespace Database\Seeders;
 
 use Illuminate\Database\Seeder;
 use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
+use Modules\Domain\Database\Seeders\DomainDatabaseSeeder;
 
 class DatabaseSeeder extends Seeder
 {
@@ -17,6 +18,7 @@ class DatabaseSeeder extends Seeder
         $this->call([
             RolesSeeder::class,
             CoreDatabaseSeeder::class,
+            DomainDatabaseSeeder::class,
             SuperAdminSeeder::class,
         ]);
     }

@@ -1,0 +1,30 @@
+{
+    "name": "joypurhost/moderation",
+    "description": "",
+    "authors": [
+        {
+            "name": "JoypurHost Engineering",
+            "email": "dev@joypurhost.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Moderation\\": "app/",
+            "Modules\\Moderation\\Database\\Factories\\": "database/factories/",
+            "Modules\\Moderation\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Moderation\\Tests\\": "tests/"
+        }
+    }
+}

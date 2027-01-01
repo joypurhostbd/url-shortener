@@ -1,3 +1,6 @@
 {
-    "Core": true
+    "Core": true,
+    "Domain": true,
+    "Moderation": true,
+    "Link": true
 }
