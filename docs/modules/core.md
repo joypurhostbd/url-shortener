@@ -41,6 +41,11 @@ Autoloaded via `modules/Core/composer.json`:
 | `Feature::PrivateMode` | `features.private_mode` | `false` |
 | `Feature::Api` | `features.api` | `true` |
 | `Feature::MaintenanceNotice` | `features.maintenance_notice` | `false` |
+| `Feature::GeoTargeting` | `features.geo_targeting` | `true` |
+| `Feature::DeviceTargeting` | `features.device_targeting` | `true` |
+| `Feature::CustomDomains` | `features.custom_domains` | `true` |
+| `Feature::SplashPages` | `features.splash_pages` | `true` |
+| `Feature::Pixels` | `features.pixels` | `true` |
 
 ## Admin Panel Integration
 

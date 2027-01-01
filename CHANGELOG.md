@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Phase 3 (Teams, Custom Domains, Campaigns & Rotator, Targeting, UTMs, Splash/Overlays & Pixels)
+- Extended `modules/Core` with Phase 3 feature toggles (`GeoTargeting`, `DeviceTargeting`, `CustomDomains`, `SplashPages`, `Pixels`).
+- Created `modules/Team`:
+  - `workspaces`, `workspace_members`, and `workspace_invitations` (SHA-256 hashed one-time invite tokens with email and expiry enforcement).
+  - `WorkspaceContext` (`SessionWorkspaceContext`), `WorkspaceRole` (`owner`, `admin`, `editor`, `viewer`), `WorkspacePermission`, Livewire `TeamManager` (`/team`), `/invitations/{token}`, and Filament `WorkspaceResource` (`/admin/workspaces`).
+- Extended `modules/Domain`:
+  - User/workspace custom domain registration (`pending_verification` → `active`), `DnsVerifier` (`NativeDnsVerifier` supporting TXT `_joypurhost-verify.{host}` and CNAME), `DomainPolicy`, `DomainResolver::availableForUser()`, and Livewire `CustomDomainManager` (`/domains`).
+- Created `modules/Pixel`:
+  - `pixels` table supporting 16 ad/analytics providers with strict anti-XSS ID regex validation, `PixelResolver`, `PixelSnippetRenderer`, Livewire `PixelManager` (`/pixels`), and Filament `PixelResource` (`/admin/pixels`).
+- Created `modules/Splash`:
+  - `splash_pages` table supporting custom countdown Splash pages, 5 CTA Overlay types (`message`, `coupon`, `contact`, `poll`, `newsletter`), `DefaultMediaPageDetector` (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify), Livewire `SplashManager` (`/splash-pages`), and Filament `SplashPageResource` (`/admin/splash-pages`).
+- Created `modules/Campaign`:
+  - `campaigns` & `campaign_links` tables, public Campaign Hub (`/c/{slug}`), atomic Sequential & Weighted Link Rotator (`/r/{slug}`), aggregated analytics (`/campaigns/{publicId}/analytics` & CSV export), Livewire `CampaignManager` (`/campaigns`), and Filament `CampaignResource` (`/admin/campaigns`).
+- Extended `modules/Link`:
+  - Geo (Country+State → Country) & Device `TargetingEngine`, `UrlParameterMerger` (UTMs & custom params preserving query & `#fragment`), Splash/Overlay/Media/Pixel interstitial rendering, workspace-aware `LinkPolicy`, and upgraded `LinkManager` UI.
+- Expanded `tests/Arch/ArchitectureTest.php` across all 11 active modules.
+
 ### Added — Phase 2 (Analytics, Advanced QR Generator & Bio Pages)
 - Created `modules/Analytics`:
   - `analytics_hits` (append-only, privacy-hashed daily unique visitor tracking without storing raw IPs) and `analytics_daily_stats` (pre-aggregated daily rollups).

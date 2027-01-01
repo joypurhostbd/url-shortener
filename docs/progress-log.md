@@ -4,6 +4,30 @@ Chronological engineering log updated after every completed milestone.
 
 ---
 
+## 2027-01-01 — Phase 3: Teams, Custom Domains, Campaigns & Rotator, Targeting, UTMs, Splash/Overlays & Pixels
+
+- **Status:** Verified
+- **Approved scope:** Phase 3 per `implementation_plan.md` (`modules/Team`, `modules/Pixel`, `modules/Splash`, `modules/Campaign`, `modules/Domain` DNS verification, `modules/Link` targeting/UTMs/interstitials, `Core` Phase 3 feature flags, sidebar navigation, 11-module Arch boundary tests).
+- **Completed:**
+  - Extended **`modules/Core`**: added `Feature::GeoTargeting`, `Feature::DeviceTargeting`, `Feature::CustomDomains`, `Feature::SplashPages`, and `Feature::Pixels`.
+  - Built **`modules/Team`**: `workspaces`, `workspace_members`, `workspace_invitations` (SHA-256 hashed one-time invite tokens), `WorkspaceContext` (`SessionWorkspaceContext`), `WorkspaceRole` (`owner`, `admin`, `editor`, `viewer`), `WorkspacePermission` (`view`, `edit`, `delete`, `manage_team`), Actions, `/team` Livewire `TeamManager`, `/invitations/{token}`, and Filament `WorkspaceResource` (`/admin/workspaces`).
+  - Extended **`modules/Domain`**: custom domain verification columns (`workspace_id`, `verification_token`, `verification_method`, `last_checked_at`, `verification_error`), `DnsVerifier` (`NativeDnsVerifier` for TXT & CNAME), `DomainPolicy`, `AddCustomDomainAction`, `VerifyCustomDomainAction`, `DeleteCustomDomainAction`, `DomainResolver::availableForUser()`, and Livewire `CustomDomainManager` (`/domains`).
+  - Built **`modules/Pixel`**: `pixels` table, `PixelProvider` enum covering **16 providers** with strict anti-XSS ID regex validation, `PixelResolver`, `PixelSnippetRenderer`, `PixelPolicy`, Actions, Livewire `PixelManager` (`/pixels`), and Filament `PixelResource` (`/admin/pixels`).
+  - Built **`modules/Splash`**: `splash_pages` table, `SplashKind` (`splash`/`overlay`), 5 `OverlayType` presets (`message`, `coupon`, `contact`, `poll`, `newsletter`), `DefaultMediaPageDetector` (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify), `SplashResolver`, `SplashPagePolicy`, Actions (with `UrlSafetyChecker` on CTA URLs), Livewire `SplashManager` (`/splash-pages`), and Filament `SplashPageResource` (`/admin/splash-pages`).
+  - Built **`modules/Campaign`**: `campaigns` & `campaign_links` tables, `RotatorMode` (`sequential` atomic cursor / `weighted` split), `CampaignPolicy`, Actions (`ResolveRotatorAction` using `LinkRepository` contract only), public `/c/{slug}` Hub, `/r/{slug}` Rotator, `/campaigns` Livewire `CampaignManager`, `/campaigns/{publicId}/analytics` & CSV export, and Filament `CampaignResource` (`/admin/campaigns`).
+  - Extended **`modules/Link`**: `workspace_id`, `custom_params`, `splash_page_id`, `auto_media_splash`, `link_targeting_rules`, `link_pixels`; `TargetingEngine` (Country+State → Country → Device with feature-flag gates); `UrlParameterMerger` (preserves existing query & `#fragment`); workspace-aware `LinkPolicy`; interstitial renderer (`link::interstitial`) for Splash/Overlay/Auto-Media/Pixels; enhanced `LinkManager` Livewire UI; expanded `tests/Arch/ArchitectureTest.php` dynamically across all 11 modules.
+- **Verification evidence:**
+  - `php artisan module:list` → 11 modules enabled (`Core [0]`, `Analytics [1]`, `Domain [1]`, `Team [1]`, `Moderation [2]`, `Pixel [2]`, `Splash [2]`, `BioPage [4]`, `Campaign [4]`, `QrCode [4]`, `Link [99]`).
+  - `php artisan migrate:fresh --seed` → 21 migrations + 4 seeders passed on MariaDB 12.3.2.
+  - `vendor/bin/pint --test` → Passed (0 violations).
+  - `vendor/bin/phpstan analyse --memory-limit=1G` → Passed at **Level 7** (0 errors across `app/` and all 11 modules).
+  - `php artisan test` → **102/102 tests passed** (779 assertions, 12.4s).
+  - `npm run build` → Vite Plus production bundle built in 773ms.
+  - Live browser E2E on `http://url-shortener.test` → Campaign Hub (`/c/joypurhost-launch`), Splash/Overlay Coupon (`/jph-splash`), and YouTube Auto-Media (`/jph-media`) all returned HTTP 200 with zero console/asset errors.
+- **Next step:** Prepare Phase 4 implementation plan (SaaS Plans & Quotas, PayPal, bKash Tokenized, Bank Transfer manual approval, Invoices, Verified Idempotent Webhooks) and request approval.
+
+---
+
 ## 2027-01-01 — Phase 2: Analytics, Advanced QR Generator & Bio Pages
 
 - **Status:** Verified

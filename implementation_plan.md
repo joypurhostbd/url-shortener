@@ -1,221 +1,216 @@
-# Implementation Plan: Phase 2 — Analytics, Advanced QR Generator & Bio Pages
+# Implementation Plan: Phase 3 — Teams, Custom Domains, Campaigns, Targeting, Splash & Pixels
 
-> **Status:** Approved · **Date:** 2027-01-01 · **Phase:** 2 of 7 · **Repo root:** `D:\url-shortener`
+> **Status:** Approved · **Date:** 2027-01-01 · **Phase:** 3 of 7 · **Repo root:** `D:\url-shortener`
 
 ---
 
 ## 1. Objective
 
-- **User request:** Implement Phase 2 of the JoypurHost URL Shortener SaaS — **Click/Scan/View Analytics**, **Advanced QR Generator**, and **Bio Profile / Link in Bio Generator** — preserving strict Laravel 13 Modular Monolith boundaries, zero duplicate code, SOLID principles, dynamic relational schema, and Larastan Level 7 quality gates.
-- **Current behavior (Phases 0 & 1 Verified):** `Core`, `Domain`, `Moderation`, and `Link` modules are active and verified (77/77 Pest tests, 0 PHPStan Level 7 errors, 0 Pint issues). `LinkClicked` events currently increment only a basic `clicks_count` counter with no geographic, device, referrer, or time-series analytics; no QR code or Bio Page capabilities exist.
-- **Desired behavior (Phase 2):**
-  1. **`modules/Analytics`:** Reusable, queued analytics engine capturing visits across **Links**, **QR Codes**, **Bio Pages** (and future Phase 3 **Campaigns** without schema rewrites). Performs bot filtering, GeoIP resolution (MaxMind GeoLite2-City with graceful offline fallback), device/OS/browser parsing (`matomo/device-detector`), daily rollups, interactive dashboards (7d/30d/90d charts + top breakdowns), and authorized CSV export.
-  2. **`modules/QrCode`:** Full QR generator supporting 9 types (`url`, `text`, `email`, `sms`, `phone`, `wifi`, `vcard`, `geo`, `event`), color & shape customization, validated logo embedding, PNG/SVG download, dynamic QR mode with scan tracking (`/q/{publicId}`), Livewire 4 builder with live SVG preview, and Filament 5 admin resource.
-  3. **`modules/BioPage`:** Link-in-Bio profile builder supporting custom slugs (`/@{slug}`), avatars, color/gradient themes, button styles, 8 modular widget block types (`link`, `social`, `heading`, `text`, `image`, `video`, `contact`, `divider`), block reordering, outbound click tracking (`/@{slug}/go/{blockPublicId}`), live mobile preview, SEO/OG metadata, and Filament 5 admin resource.
+- **User request:** Implement Phase 3 of the JoypurHost URL Shortener SaaS — **Teams & Workspaces**, **User Custom Domains (DNS verification)**, **Campaigns & Link Rotator**, **Geo (Country/State) & Device Targeting**, **Custom Parameters & UTM Builder**, **Splash Pages, CTA Overlays & Media Auto-Pages**, and **Pixel Tracking (15+ providers)** — incrementally extending Phases 0–2 with zero duplicate code, strict Modular Monolith boundaries, SOLID principles, and 100% backward compatibility.
+- **Current behavior (Phases 0–2 Verified):** 7 active modules (`Core`, `Analytics`, `Domain`, `Moderation`, `BioPage`, `QrCode`, `Link`) with 86/86 passing Pest + Arch tests, 0 PHPStan Level 7 errors, and 0 Pint violations. Currently all resources are user-scoped only, domains are admin-only, and redirects do not evaluate geo/device targeting, UTMs, splash/overlays, pixels, or campaigns/rotators.
+- **Desired behavior (Phase 3):**
+  1. **`modules/Team`:** Collaborative workspaces with server-side context switching, email invitations (hashed tokens), and scoped roles (`owner`, `admin`, `editor`, `viewer`), enforced by strict cross-workspace isolation tests.
+  2. **`modules/Domain` (Incremental Extension):** Users add their own custom domains, verify ownership via DNS `TXT` or `CNAME` (`DnsVerifier` contract), and shorten links on their verified domains.
+  3. **`modules/Pixel`:** 16 ad/analytics tracking pixel providers with strict per-provider ID format validation (zero raw JS XSS), attachable to links (and ready for Bio/Campaigns).
+  4. **`modules/Splash`:** Custom Splash pages (countdown + branding), 5 CTA Overlays (`message`, `contact`, `poll`, `newsletter`, `coupon`), and automatic Media Embed Pages (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify).
+  5. **`modules/Campaign`:** Group links into Campaigns with public Campaign Hub pages (`/c/{slug}`), aggregated campaign analytics (reusing `modules/Analytics`), and a weighted/sequential **Link Rotator** (`/r/{slug}`).
+  6. **`modules/Link` (Incremental Extension):** Country + State Geotargeting & Device Targeting (reusing `Analytics` `GeoIpResolver` & `UserAgentParser` contracts), Custom Parameters & UTM builder, and seamless interstitial rendering when Pixels, Splash, Overlay, or Media Auto-Page are active.
 
 ---
 
-## 2. Repository & Package Findings (Verified)
+## 2. Repository Findings (Verified)
 
 | Item | Finding | Confidence |
 |---|---|---|
-| Git state | Branch `main`, clean (`cc55d28`, 4 commits) | VERIFIED |
-| Active modules | `Core [0]`, `Domain [1]`, `Moderation [2]`, `Link [3]` | VERIFIED |
-| Existing hook | `Modules\Link\Events\LinkClicked` already emits `linkId`, `linkPublicId`, `domainId`, `ipAddress`, `userAgent`, `referer`, `clickedAtIso` | VERIFIED |
-| `endroid/qr-code` | Latest `6.4.2` (`php: ^8.5`), native GD SVG/PNG renderer, logo + color + round-block support | VERIFIED (Packagist) |
-| `matomo/device-detector` | Latest `6.6.0` (`php: ^7.2\|^8.0`), offline bot/device/OS/browser parser | VERIFIED (Packagist) |
-| `maxmind-db/reader` | Latest `v1.15.0` (`php: >=7.2`), offline `.mmdb` reader | VERIFIED (Packagist) |
-| `league/csv` | Already installed (`9.31.1`) via Filament for RFC-4180 CSV export | VERIFIED |
-| PHP extensions | `gd`, `mbstring`, `intl`, `zip` installed locally (no `imagick` required) | VERIFIED |
+| Git state | Branch `main`, clean (`a112f37`, 6 commits) | VERIFIED |
+| Active modules | `Core [0]`, `Analytics [1]`, `Domain [1]`, `Moderation [2]`, `BioPage [4]`, `QrCode [4]`, `Link [99]` | VERIFIED |
+| Reusable hooks | `Analytics` already exposes `GeoIpResolver`, `UserAgentParser`, `AnalyticsRecorder`, `AnalyticsReader`, and `AnalyticsSubjectType::Campaign` | VERIFIED |
+| Forward-ready columns | `domains` already has `user_id` and `verified_at` columns from Phase 1 | VERIFIED |
+| Cache hardening | Plain-array serialization (`toArray()`/`fromArray()`) is mandatory for all Redis-cached DTOs under Laravel 13 | VERIFIED |
 
 ---
 
 ## User Review Required
 
 > [!IMPORTANT]
-> **New Composer Dependencies (3 justified packages):**
-> 1. `endroid/qr-code` — QR rendering with custom colors, module rounding/shapes, labels, and logo embedding (native GD, no Imagick).
-> 2. `matomo/device-detector` — accurate offline bot filtering and device/OS/browser parsing without third-party API calls.
-> 3. `maxmind-db/reader` — offline MaxMind GeoLite2-City `.mmdb` lookups (country, state/region, city). When no `.mmdb` file is configured locally, it falls back cleanly to `Unknown` without throwing errors.
+> **Pixel XSS Safety (Zero Raw Script Injection):** Instead of letting users paste raw `<script>` tags into tracking pixels, `modules/Pixel` stores only a **validated provider enum + strict regex-validated Pixel ID** (e.g., numeric Meta Pixel ID, `G-XXXX` for GA4, `GTM-XXXX` for GTM) and renders vetted official embed templates server-side via `PixelSnippetRenderer`.
 
 > [!NOTE]
-> **Public URL Namespaces (Zero Route Collisions):**
-> - Short links: `GET /{slug}` (existing catch-all, lowest priority)
-> - Public Bio Profiles: `GET /@{slug}` and block click tracking `GET /@{slug}/go/{blockPublicId}`
-> - Public QR Scan & Share: `GET /q/{publicId}`
-> - Reserved slugs list in `modules/Link/config/config.php` will include `'q'`, `'qr-codes'`, `'bio-pages'`, and `'analytics'`.
+> **Zero-Downtime Workspace Compatibility:** Adding `workspace_id` as a nullable column on existing tables (`links`, `domains`, `qr_codes`, `bio_pages`) keeps all Phase 0–2 personal records and all 86 existing tests 100% backward compatible. New records created while a workspace is active automatically attach `workspace_id`, resolved strictly server-side from the authenticated session.
 
 > [!NOTE]
-> **Privacy-First Visitor Uniqueness:** Raw visitor IP addresses are NOT persisted in `analytics_hits`. Instead, a daily salted SHA-256 hash (`hash_hmac('sha256', $date.'|'.$ip.'|'.$ua, config('app.key'))`) identifies unique daily visitors while keeping the database GDPR/privacy-clean.
+> **Public Route Namespaces (Zero Collisions with `/{slug}`):**
+> - Public Campaign Hub: `GET /c/{slug}`
+> - Campaign Link Rotator: `GET /r/{slug}`
+> - Team Invitation Accept: `GET/POST /invitations/{token}`
+> - Reserved slugs list in `modules/Link/config/config.php` will include `'c'`, `'r'`, `'campaigns'`, `'domains'`, `'pixels'`, `'splash-pages'`, `'team'`, and `'invitations'`.
 
 ---
 
 ## 3. Scope
 
-### In Scope (Phase 2)
-1. Install `endroid/qr-code`, `matomo/device-detector`, `maxmind-db/reader`.
-2. **`modules/Analytics`**: `analytics_hits` + `analytics_daily_stats` tables, `AnalyticsSubjectType` enum, `TrackHitData` & summary DTOs, `AnalyticsRecorder` & `AnalyticsReader` contracts, `GeoIpResolver` (`MaxMindGeoIpResolver`), `UserAgentParser` (`MatomoUserAgentParser`), queued `RecordAnalyticsHitJob`, reusable Livewire `SubjectStats` component + CSV export controller, `AnalyticsFilamentPlugin` + `PlatformTrafficWidget`. Wire `LinkClicked` listener cleanly in `modules/Link` to call `AnalyticsRecorder`.
-3. **`modules/QrCode`**: `qr_codes` table, `QrType` / `QrErrorCorrection` / `QrBlockShape` enums, `QrPayloadBuilder` (9 types), `EndroidQrRenderer` (SVG/PNG + colors + shapes + logo), `CreateQrCodeAction` / `UpdateQrCodeAction` / `DeleteQrCodeAction`, `QrCodePolicy`, `QrScanController` (`/q/{publicId}`), `QrDownloadController` (`/qr-codes/{publicId}/download/{format}`), Livewire `QrCodeManager` (`/qr-codes`), `QrCodeFilamentPlugin` + `QrCodeResource`.
-4. **`modules/BioPage`**: `bio_pages` + `bio_blocks` tables, `BioBlockType` / `BioButtonStyle` enums, `BioThemeData` DTO, Actions (`CreateBioPageAction`, `UpdateBioPageAction`, `DeleteBioPageAction`, `SaveBioBlockAction`, `ReorderBioBlocksAction`), `BioPagePolicy`, `PublicBioController` (`/@{slug}` & `/@{slug}/go/{blockPublicId}`), Livewire `BioPageManager` (`/bio-pages`) + `BioPageEditor` (`/bio-pages/{publicId}/edit`), `BioPageFilamentPlugin` + `BioPageResource`.
-5. **Host Integration & Navigation**:
-   - Add `QR Codes` and `Bio Pages` to authenticated sidebar (`resources/views/layouts/app/sidebar.blade.php`), and add an `Analytics` button on each link row in `LinkManager` (`/links/{publicId}/analytics`).
-   - Run `php artisan storage:link` documentation/support for uploaded QR logos and Bio avatars (strictly validated image MIME/size).
-6. **Tests & Living Docs**:
-   - Comprehensive tests for `Analytics`, `QrCode`, `BioPage`, cross-user `403` isolation policies, Filament admin resources, and expanded `tests/Arch/ArchitectureTest.php` covering all 7 modules!
-   - Create `docs/modules/{analytics,qr-code,bio-page}.md`; update `docs/roadmap.md`, `docs/progress-log.md`, `docs/architecture/modules.md`, `docs/README.md`, and `CHANGELOG.md`.
+### In Scope (Phase 3)
+1. **No new Composer dependencies needed** — uses native PHP `dns_get_record()` (behind injectable `DnsVerifier` contract), existing `Analytics` `GeoIpResolver` + `UserAgentParser` contracts, and existing Livewire 4 + Flux 2 + Filament 5 stack.
+2. **`modules/Core` (Additive):** Add `Feature::GeoTargeting`, `Feature::DeviceTargeting`, `Feature::CustomDomains`, `Feature::SplashPages`, `Feature::Pixels` cases so administrators can toggle them globally in `/admin/settings`.
+3. **`modules/Team` (New Module, Priority 1):** `workspaces`, `workspace_members`, `workspace_invitations` tables; `WorkspaceRole` & `WorkspacePermission` enums; `WorkspaceContext` contract + server-side session implementation; `InviteMemberAction`, `AcceptInvitationAction`, `RemoveMemberAction`, `CreateWorkspaceAction`; `TeamManager` Livewire UI (`/team`) + sidebar workspace switcher; `TeamFilamentPlugin` + `WorkspaceResource`.
+4. **`modules/Domain` (Incremental Extension):** Additive migration (`workspace_id`, `verification_token`, `verification_method`, `last_checked_at`, `verification_error`); `DnsVerifier` contract + `NativeDnsVerifier`; `AddCustomDomainAction`, `VerifyCustomDomainAction`, `DeleteCustomDomainAction`, `DomainPolicy`; Livewire `CustomDomainManager` (`/domains`).
+5. **`modules/Pixel` (New Module, Priority 2):** `pixels` table; `PixelProvider` enum (16 providers with strict ID validation regexes); `PixelData` DTO; `PixelResolver` contract + `PixelSnippetRenderer`; `PixelPolicy`; Livewire `PixelManager` (`/pixels`); `PixelFilamentPlugin` + `PixelResource`.
+6. **`modules/Splash` (New Module, Priority 2):** `splash_pages` table; `SplashKind` (`splash`/`overlay`) & `OverlayType` (`message`/`contact`/`poll`/`newsletter`/`coupon`) enums; `SplashPageData` & `MediaEmbedData` DTOs; `SplashResolver` & `MediaPageDetector` contracts (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify); `SplashPagePolicy`; Livewire `SplashManager` (`/splash-pages`); `SplashFilamentPlugin` + `SplashPageResource`.
+7. **`modules/Campaign` (New Module, Priority 4):** `campaigns` & `campaign_links` tables; `RotatorMode` (`weighted`/`sequential`) enum; `CreateCampaignAction`, `AttachLinkToCampaignAction`, `ResolveRotatorAction`; `CampaignPolicy`; public `CampaignHubController` (`/c/{slug}`), `CampaignRotatorController` (`/r/{slug}`), `CampaignAnalyticsController` (`/campaigns/{publicId}/analytics` & `/export` reusing `modules/Analytics`!); Livewire `CampaignManager` (`/campaigns`); `CampaignFilamentPlugin` + `CampaignResource`.
+8. **`modules/Link` (Incremental Extension, Priority 99):**
+   - Additive migration: `workspace_id`, `custom_params` JSON, `splash_page_id`, `auto_media_splash` on `links`; new `link_targeting_rules` (`geo` country/state & `device`) and `link_pixels` pivot tables.
+   - `TargetingEngine` (evaluates geo country+region → country → device using `Analytics` contracts, gated by `Core` feature flags).
+   - `UrlParameterMerger` (merges UTM & custom affiliate query parameters safely without breaking existing query params or URL fragments).
+   - Update `ResolveRedirectAction`, `RedirectController`, `LinkData`, `LinkManager` UI (UTM/params, targeting rules, splash/overlay/media, pixel attachment, verified custom domain dropdown).
+9. **Tests & Living Docs:**
+   - Cross-workspace isolation tests, DNS verification tests (mocked `DnsVerifier`), Campaign & Rotator tests, Geo/Device targeting + UTM merger tests, Splash/Overlay/Media Auto-Page tests, 16-provider Pixel validation & rendering tests, Filament admin tests, and 11-module `ArchitectureTest.php`.
+   - Create `docs/modules/{team,pixel,splash,campaign}.md`; update `docs/modules/{domain,link,core}.md`, `roadmap.md`, `progress-log.md`, `modules.md`, `README.md`, and `CHANGELOG.md`.
 
-### Out of Scope (Deferred to Phases 3–7)
-- Teams/Workspaces, user Custom Domains on Bio pages (schema includes nullable `domain_id` for Phase 3), Campaigns & Rotator, Geo/Device redirect rules, Splash/Overlays, Pixels (Phase 3).
-- SaaS plan limits/billing (Phase 4).
-- PDF QR export & AI Bio generation (Phase 5 AI Copilot).
+### Out of Scope (Deferred to Phases 4–7)
+- SaaS Billing, plan-level feature quotas (PayPal, bKash, Bank Transfer) — Phase 4.
+- REST API v1, Slack, Zapier, WordPress plugin, AI Copilot, Social Logins — Phase 5.
+- Blog, Help Center, Language Manager, 3-Scheme Themes + Safe Template Editor — Phase 6.
+- Web Installer & Signed 1-Click Updater — Phase 7.
 
 ---
 
-## 4. Module Dependency Graph (Strictly Acyclic DAG)
+## 4. Module Dependency Graph (11 Modules — Strictly Acyclic DAG)
 
 ```mermaid
 flowchart LR
     CORE["Core [0]"]
-    ANALYTICS["Analytics [1]"] --> CORE
-    DOMAIN["Domain [1]"] --> CORE
+    TEAM["Team [1]"] --> CORE
+    ANA["Analytics [1]"] --> CORE
+    DOM["Domain [1]"] --> CORE
+    DOM --> TEAM
     MOD["Moderation [2]"] --> CORE
-    MOD --> DOMAIN
-    LINK["Link [3]"] --> CORE
-    LINK --> DOMAIN
-    LINK --> MOD
-    LINK -- "AnalyticsRecorder contract" --> ANALYTICS
+    MOD --> DOM
+    PIX["Pixel [2]"] --> CORE
+    PIX --> TEAM
+    SPL["Splash [2]"] --> CORE
+    SPL --> TEAM
+    SPL --> MOD
+    CMP["Campaign [4]"] --> CORE
+    CMP --> TEAM
+    CMP --> ANA
     QR["QrCode [4]"] --> CORE
-    QR --> DOMAIN
-    QR --> MOD
-    QR -- "AnalyticsRecorder & Reader" --> ANALYTICS
-    QR -- "CreateShortLinkAction (dynamic QR)" --> LINK
     BIO["BioPage [4]"] --> CORE
-    BIO --> DOMAIN
-    BIO --> MOD
-    BIO -- "AnalyticsRecorder & Reader" --> ANALYTICS
+    LINK["Link [99]"] --> CORE
+    LINK --> TEAM
+    LINK --> DOM
+    LINK --> MOD
+    LINK --> ANA
+    LINK --> PIX
+    LINK --> SPL
 ```
 
 - **Zero circular dependencies.**
-- **Zero duplicate analytics code:** One `Analytics` module + one reusable `analytics::subject-stats` Livewire component powers Links, QR Codes, Bio Pages, and future Phase 3 Campaigns.
-- **Zero cross-module Eloquent model imports**, enforced by `tests/Arch/ArchitectureTest.php`.
+- **`Campaign` references `link_id` + fetches link display data via `LinkRepository` contract (`findManyByIds()`), NEVER importing `Modules\Link\Models\Link`!**
+- **Every cross-module call goes strictly through `Contracts` & `Data` DTOs**, enforced automatically by `tests/Arch/ArchitectureTest.php`.
 
 ---
 
-## 5. Proposed Changes
+## 5. Proposed Changes Summary
 
-### 5.1 Dependencies & Module Scaffolding
+### 5.1 `modules/Core` (Additive)
+- Add `Feature::GeoTargeting`, `Feature::DeviceTargeting`, `Feature::CustomDomains`, `Feature::SplashPages`, `Feature::Pixels` (all default `true`).
 
-| Step | Target | Change | Reason | Risk |
-|---|---|---|---|---|
-| 1 | `composer.json` | Install `endroid/qr-code`, `matomo/device-detector`, `maxmind-db/reader` | QR rendering, UA/bot parsing, GeoIP | Low |
-| 2 | `modules/{Analytics,QrCode,BioPage}` | Scaffold via `module:make Analytics QrCode BioPage`, clean unused boilerplate | Modular structure | Low |
+### 5.2 `modules/Team` (New)
+- Migrations: `workspaces`, `workspace_members`, `workspace_invitations`.
+- Contracts: `WorkspaceContext` (`currentFor`, `switchWorkspace`, `memberWorkspaceIds`, `canPerform`).
+- Actions: `CreateWorkspaceAction`, `InviteMemberAction`, `AcceptInvitationAction`, `RemoveMemberAction`.
+- Livewire: `TeamManager` (`/team`), `WorkspaceSwitcher` (in sidebar).
+- Filament: `TeamFilamentPlugin` + `WorkspaceResource` (`/admin/workspaces`).
 
-### 5.2 Module: `modules/Analytics`
+### 5.3 `modules/Domain` (Extension)
+- Migration: add `workspace_id`, `verification_token`, `verification_method`, `last_checked_at`, `verification_error` to `domains`.
+- Contract: `DnsVerifier` + `NativeDnsVerifier` (`TXT _joypurhost-verify.<host>` or `CNAME`).
+- Actions: `AddCustomDomainAction`, `VerifyCustomDomainAction`, `DeleteCustomDomainAction` + `DomainPolicy`.
+- Extend `DomainResolver` with `availableDomainsForUser(int $userId, ?int $workspaceId = null): array<int, DomainData>` (system domains + verified custom domains owned by the user/workspace).
+- Livewire: `CustomDomainManager` (`/domains`).
 
-| Step | Path | Change | Purpose | Risk |
-|---|---|---|---|---|
-| 3 | `modules/Analytics/database/migrations/*_create_analytics_tables.php` | Create `analytics_hits` and `analytics_daily_stats` with composite indexes | Scalable append-only hits + fast rollups | Low |
-| 4 | `modules/Analytics/app/Enums/AnalyticsSubjectType.php` | Backed enum: `Link`, `QrCode`, `BioPage`, `Campaign` | Polymorphic type safety | Low |
-| 5 | `modules/Analytics/app/Data/*` | Readonly DTOs: `TrackHitData`, `GeoLocationData`, `DeviceInfoData`, `AnalyticsSummaryData`, `DailyStatPoint`, `BreakdownItem` | Clean cross-module contracts | Low |
-| 6 | `modules/Analytics/app/Contracts/*` | `AnalyticsRecorder`, `AnalyticsReader`, `GeoIpResolver`, `UserAgentParser` | SOLID DIP + testability | Low |
-| 7 | `modules/Analytics/app/Services/*` | `MaxMindGeoIpResolver` (graceful fallback), `MatomoUserAgentParser`, `QueuedAnalyticsRecorder`, `EloquentAnalyticsReader` | Core analytics engine | Low |
-| 8 | `modules/Analytics/app/Jobs/RecordAnalyticsHitJob.php` | Queued job: parses GeoIP + UA, computes daily salted `visitor_hash`, inserts `analytics_hits`, atomically upserts `analytics_daily_stats` | Non-blocking hit ingestion | Low |
-| 9 | `modules/Analytics/app/Livewire/SubjectStats.php` + Blade + CSV Export Controller | Reusable analytics dashboard (`7d`/`30d`/`90d` filter, SVG daily chart, country/device/browser/OS/referrer tables, CSV download) | Zero duplicate analytics UI | Low |
-| 10 | `modules/Analytics/app/Filament/*` | `AnalyticsFilamentPlugin` + `PlatformTrafficWidget` (7-day hits KPIs on `/admin`) | Admin visibility | Low |
-| 11 | `modules/Link/app/Listeners/RecordLinkAnalyticsHit.php` + `LinkAnalyticsController` | Listens to existing `LinkClicked` event and calls `AnalyticsRecorder::record()`; adds `/links/{publicId}/analytics` authorized via `LinkPolicy` | Connects Phase 1 Links cleanly | Low |
+### 5.4 `modules/Pixel` (New)
+- Migration: `pixels` (`id`, `public_id`, `user_id`, `workspace_id`, `name`, `provider`, `pixel_id`, `is_active`, timestamps, softDeletes).
+- Enum: `PixelProvider` (16 providers: Meta, GA4, GTM, Google Ads, X/Twitter, TikTok, LinkedIn, Pinterest, Snapchat, Reddit, Quora, Bing UET, Microsoft Clarity, AdRoll, Taboola, Outbrain) with per-provider regex validation.
+- Contract: `PixelResolver` (`resolveActiveByIds(array $ids): array<int, PixelData>`, `availableForUser(int $userId, ?int $workspaceId): array<int, PixelData>`).
+- Service: `PixelSnippetRenderer` (renders safe `<script>` blocks from validated IDs only).
+- Livewire: `PixelManager` (`/pixels`); Filament: `PixelFilamentPlugin` + `PixelResource`.
 
-### 5.3 Module: `modules/QrCode`
+### 5.5 `modules/Splash` (New)
+- Migration: `splash_pages` (`id`, `public_id`, `user_id`, `workspace_id`, `name`, `kind`, `overlay_type`, `headline`, `message`, `cta_label`, `cta_url`, `countdown_seconds`, `brand_color`, `banner_path`, `config` JSON, `is_active`, timestamps, softDeletes).
+- Contracts: `SplashResolver` (Redis plain-array cached) & `MediaPageDetector` (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify safe embed URLs).
+- Livewire: `SplashManager` (`/splash-pages`); Filament: `SplashFilamentPlugin` + `SplashPageResource`.
 
-| Step | Path | Change | Purpose | Risk |
-|---|---|---|---|---|
-| 12 | `modules/QrCode/database/migrations/*_create_qr_codes_table.php` | Create `qr_codes` (`id`, `public_id` ULID, `user_id` FK, `link_id` nullable, `name`, `type`, `payload` JSON, `style` JSON, `logo_path`, `is_dynamic`, `is_public`, `scans_count`, `last_scanned_at`, timestamps, softDeletes) | Dynamic relational QR store | Low |
-| 13 | `modules/QrCode/app/Enums/*` | `QrType` (9 types), `QrErrorCorrection` (`L`/`M`/`Q`/`H`), `QrBlockShape` (`square`/`rounded`/`enlarged`) | Zero magic literals | Low |
-| 14 | `modules/QrCode/app/Services/QrPayloadBuilder.php` + `EndroidQrRenderer.php` | Encodes all 9 payload formats (URL, Text, Email, SMS, Phone, WiFi, vCard, Geo, Event) + renders customizable SVG/PNG with colors, shapes, labels, and optional embedded logo (GD) | Clean Strategy + Renderer | Low |
-| 15 | `modules/QrCode/app/Actions/*` + `Policies/QrCodePolicy.php` | `CreateQrCodeAction` (URL safety check via `UrlSafetyChecker`, optional dynamic short link via `CreateShortLinkAction`), `UpdateQrCodeAction`, `DeleteQrCodeAction`, strict owner policy | Ownership & reuse | Low |
-| 16 | `modules/QrCode/app/Http/Controllers/{QrScanController,QrDownloadController,QrAnalyticsController}.php` | Public scan/share `GET /q/{publicId}` (records analytics + increments `scans_count` + redirects URL or displays payload card), authenticated PNG/SVG export, and `/qr-codes/{publicId}/analytics` | Public scan tracking & export | Low |
-| 17 | `modules/QrCode/app/Livewire/QrCodeManager.php` + Flux 2 view | Full QR code builder with live inline SVG preview, type selector, color/shape/logo controls, download buttons, and list management | Rich interactive UX | Low |
-| 18 | `modules/QrCode/app/Filament/*` | `QrCodeFilamentPlugin` + `QrCodeResource` (`/admin/qr-codes`) | Admin oversight | Low |
+### 5.6 `modules/Campaign` (New)
+- Migrations: `campaigns` & `campaign_links` (`weight`, `sort_order`).
+- Actions: `CreateCampaignAction`, `SyncCampaignLinksAction`, `ResolveRotatorAction` (`weighted` & `sequential` with atomic cursor increment).
+- Controllers: `CampaignHubController` (`/c/{slug}`), `CampaignRotatorController` (`/r/{slug}`), `CampaignAnalyticsController` (`/campaigns/{publicId}/analytics` & `/export`).
+- Livewire: `CampaignManager` (`/campaigns`); Filament: `CampaignFilamentPlugin` + `CampaignResource`.
 
-### 5.4 Module: `modules/BioPage`
-
-| Step | Path | Change | Purpose | Risk |
-|---|---|---|---|---|
-| 19 | `modules/BioPage/database/migrations/*_create_bio_pages_tables.php` | Create `bio_pages` and `bio_blocks` with `sort_order` index & foreign keys | Scalable block-based schema | Low |
-| 20 | `modules/BioPage/app/Enums/*` + `Data/BioThemeData.php` | `BioBlockType` (`link`, `social`, `heading`, `text`, `image`, `video`, `contact`, `divider`), `BioButtonStyle` (`rounded`, `pill`, `square`), typed `BioThemeData` presets & custom colors | Clean design system | Low |
-| 21 | `modules/BioPage/app/Actions/*` + `Policies/BioPagePolicy.php` | `CreateBioPageAction`, `UpdateBioPageAction`, `DeleteBioPageAction`, `SaveBioBlockAction` (validates URL blocks via `UrlSafetyChecker`), `ReorderBioBlocksAction`, strict owner policy | SOLID single-responsibility actions | Low |
-| 22 | `modules/BioPage/app/Http/Controllers/{PublicBioController,BioAnalyticsController}.php` | Public `GET /@{slug}` (renders themed bio profile, records `AnalyticsSubjectType::BioPage` hit, increments `views_count`), `GET /@{slug}/go/{blockPublicId}` (tracks block click + safe redirect), `/bio-pages/{publicId}/analytics` | Public bio pages + click stats | Low |
-| 23 | `modules/BioPage/app/Livewire/{BioPageManager,BioPageEditor}.php` + Flux 2 views | Create/list bio pages + full Bio Editor (profile, avatar upload, theme presets/colors, block CRUD, up/down ordering, live mobile phone preview) | Polished Link-in-Bio UX | Low |
-| 24 | `modules/BioPage/app/Filament/*` | `BioPageFilamentPlugin` + `BioPageResource` (`/admin/bio-pages`) | Admin moderation | Low |
-
-### 5.5 Host Shell, Arch Tests & Docs
-
-| Step | Path | Change | Purpose | Risk |
-|---|---|---|---|---|
-| 25 | `modules/Link/config/config.php` | Add `q`, `qr-codes`, `bio-pages`, `analytics` to `reserved_slugs` | Route collision safety | Low |
-| 26 | `resources/views/layouts/app/sidebar.blade.php` + `modules/Link/resources/views/livewire/link-manager.blade.php` | Add `QR Codes` & `Bio Pages` nav items; add `Stats` link on each link row | Unified SaaS navigation | Low |
-| 27 | `tests/Arch/ArchitectureTest.php` | Expand model-isolation rules across all 7 modules (`Core`, `Domain`, `Moderation`, `Link`, `Analytics`, `QrCode`, `BioPage`) and `App` | Guaranteed boundaries | Low |
-| 28 | `docs/` & `CHANGELOG.md` | Create `docs/modules/{analytics,qr-code,bio-page}.md`; update `roadmap.md`, `progress-log.md`, `modules.md`, `README.md`, `CHANGELOG.md` | Living documentation | Low |
+### 5.7 `modules/Link` (Extension)
+- Migration: add `workspace_id`, `custom_params` JSON, `splash_page_id`, `auto_media_splash` to `links`; create `link_targeting_rules` and `link_pixels`.
+- Services:
+  - `TargetingEngine`: matches `(country_code + region)` → `(country_code)` → `(device_type)` in deterministic priority order, respecting `Feature::GeoTargeting` & `Feature::DeviceTargeting`.
+  - `UrlParameterMerger`: appends UTM + custom query parameters cleanly, preserving existing query strings and `#fragment`.
+- Update `LinkRepository` (add `findManyByIds`, `forUserOrWorkspace`), `CreateShortLinkAction` / `UpdateShortLinkAction` (save UTMs, custom params, targeting rules, splash page, auto media splash, pixels, workspace_id, validate targeting URLs via `UrlSafetyChecker`), `ResolveRedirectAction` & `RedirectController` (interstitial rendering when pixels/splash/overlay/media page apply).
+- Update `LinkManager` Livewire UI with clean collapsible "Advanced Options" (UTMs & custom params, Geo/Device targeting rules, Splash/Overlay & Auto Media page, Tracking Pixels).
 
 ---
 
 ## 6. Security & Data Integrity
 
-- **Authorization:** `QrCodePolicy`, `BioPagePolicy`, and `LinkPolicy` enforce strict owner-only CRUD, CSV export, and analytics access (`403` for other users; admin role override).
-- **File Uploads (QR Logo & Bio Avatar):** Validated strictly as raster images (`mimes:png,jpg,jpeg,webp`, max 512 KB for logos, max 2 MB for avatars; SVG upload disallowed to prevent stored XSS!). Stored under `storage/app/public/{qr-logos,bio-avatars}` with generated ULID filenames (never original user filenames).
-- **XSS Prevention:** All Bio block text, headings, and video embed URLs are escaped or restricted to an explicit safe video-host whitelist (`youtube.com`, `youtu.be`, `vimeo.com`) when generating iframe embeds; zero raw HTML injection.
-- **URL Safety:** Every QR URL payload and Bio link/social block URL passes through `Modules\Moderation\Contracts\UrlSafetyChecker` (blocks `javascript:`, SSRF/private IPs, blacklisted domains).
-- **Redis Safety:** Any cached DTOs in Phase 2 follow our Phase 1 lesson: store strictly plain scalar arrays, never serialized PHP objects.
+- **Tenant / Workspace Isolation:** `WorkspaceContext` derives the active workspace strictly from the authenticated user's server-side session verified against `workspace_members`. `LinkPolicy`, `DomainPolicy`, `PixelPolicy`, `SplashPagePolicy`, and `CampaignPolicy` verify either personal ownership (`user_id === $user->id`) OR verified membership + role permission in the resource's `workspace_id`. Non-members receive `403`.
+- **Pixel & Overlay XSS Prevention:** Zero raw JS/HTML accepted for pixels or overlays; pixel IDs validated strictly per provider regex; overlay CTA URLs validated through `UrlSafetyChecker`; media embeds strictly whitelisted.
+- **DNS Verification Safety:** Hostname normalized & validated before DNS lookup; custom domains cannot hijack existing active domains (unique `host` index); `DomainResolver::resolveByHost()` serves ONLY `DomainStatus::Active` (verified) domains.
+- **Invitation Token Privacy:** Only `hash('sha256', $token)` is stored in `workspace_invitations.token_hash`; invitations expire automatically after 7 days.
+- **Redis Cache Safety:** Every cached DTO (`DomainData`, `LinkData`, `SplashPageData`) uses plain scalar arrays (`toArray()`/`fromArray()`), 100% immune to Laravel 13 `allowed_classes => false`.
 
 ---
 
-## 7. Database & Operations
-
-- **Migrations:** 3 additive migrations (`analytics_hits` + `analytics_daily_stats`, `qr_codes`, `bio_pages` + `bio_blocks`), all reversible via `down()`.
-- **Storage Link:** Ensure `php artisan storage:link` is created locally so uploaded avatars/logos serve cleanly.
-- **Production impact:** Local dev only; no production changes executed.
-
----
-
-## 8. Verification Plan
+## 7. Verification Plan
 
 ### Automated Checks
 
 | Check | Command | Expected Evidence | Required |
 |---|---|---|---|
-| Dependencies | `composer install` / `composer dump-autoload` | `endroid/qr-code`, `matomo/device-detector`, `maxmind-db/reader` installed cleanly | Yes |
-| Modules | `php artisan module:list` | 7 modules enabled (`Core`, `Domain`, `Moderation`, `Link`, `Analytics`, `QrCode`, `BioPage`) | Yes |
+| Modules | `php artisan module:list` | 11 modules enabled (`Core`, `Team`, `Analytics`, `Domain`, `Moderation`, `Pixel`, `Splash`, `Campaign`, `BioPage`, `QrCode`, `Link [99]`) | Yes |
 | Migrations | `php artisan migrate:fresh --seed` | All migrations + seeders pass on MariaDB 12.3.2 | Yes |
 | Style | `composer lint:check` | 0 Pint violations | Yes |
-| Static Analysis | `composer analyse` | Larastan **Level 7** — 0 errors across `app/` and all 7 modules | Yes |
-| Test Suite | `php artisan test` | All existing 77 tests + new Phase 2 tests pass | Yes |
+| Static Analysis | `composer analyse` | Larastan **Level 7** — 0 errors across `app/` and all 11 modules | Yes |
+| Test Suite | `php artisan test` | All existing 86 tests + new Phase 3 tests pass | Yes |
 | Assets | `npm run build` | Vite Plus build succeeds | Yes |
 
-### New Phase 2 Test Coverage
-1. **`modules/Analytics/tests/Feature/AnalyticsEngineTest.php`**: queued hit recording from `LinkClicked`, bot filtering (`MatomoUserAgentParser`), daily rollup aggregation + unique visitor hashing, GeoIP fallback, CSV export authorization (`200` owner / `403` intruder), reusable `SubjectStats` Livewire rendering.
-2. **`modules/QrCode/tests/Feature/QrCodeTest.php`**: all 9 payload builders, SVG & PNG rendering (`endroid/qr-code`), dynamic QR creation & scan tracking (`/q/{publicId}` -> redirect + `scans_count` + analytics hit), URL moderation enforcement, cross-user `403` isolation, Livewire `QrCodeManager` create/delete.
-3. **`modules/BioPage/tests/Feature/BioPageTest.php`**: Bio page CRUD, slug uniqueness, block CRUD + reordering + URL moderation check, public `/@{slug}` rendering + view tracking + analytics hit, outbound `/@{slug}/go/{blockPublicId}` click tracking + redirect, unpublished page `404`, cross-user `403` isolation, Livewire `BioPageEditor`.
-4. **`tests/Feature/Admin/Phase2AdminResourcesTest.php`**: `/admin/qr-codes`, `/admin/bio-pages`, and `/admin` dashboard traffic widget (`200` admin / `403` regular user).
-5. **`tests/Arch/ArchitectureTest.php`**: cross-module Model boundary isolation across all 7 modules.
+### New Phase 3 Test Coverage
+1. **`modules/Team/tests/Feature/TeamWorkspaceTest.php`**: workspace creation, member invitations (hashed token, expiry, acceptance), role permissions (`owner`/`admin`/`editor`/`viewer`), workspace switching (`403` for non-member), cross-workspace isolation on links.
+2. **`modules/Domain/tests/Feature/CustomDomainVerificationTest.php`**: user adds custom domain (`pending_verification`), mocked `DnsVerifier` fails then passes TXT/CNAME verification (`active`), verified custom domain available for shortening, cross-user `403` isolation.
+3. **`modules/Pixel/tests/Feature/PixelTrackingTest.php`**: all 16 providers ID regex validation (accepts valid, rejects XSS/invalid), safe snippet rendering, cross-user `403` isolation, interstitial fires attached pixel on link visit.
+4. **`modules/Splash/tests/Feature/SplashAndMediaTest.php`**: splash page & 5 CTA overlays CRUD, media auto-page detection (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify), interstitial renders splash/overlay/media embed with destination link.
+5. **`modules/Campaign/tests/Feature/CampaignAndRotatorTest.php`**: campaign CRUD, link attachment, public `/c/{slug}` hub page + analytics recording, `/r/{slug}` sequential & weighted rotation, cross-user `403` isolation.
+6. **`modules/Link/tests/Feature/TargetingAndUtmTest.php`**: Country + State geo targeting, Country fallback, Device targeting (`Mobile`/`Desktop`), feature-flag disable bypass (`Feature::GeoTargeting`/`DeviceTargeting`), UTM & custom parameter merging preserving existing query strings & `#fragment`.
+7. **`tests/Feature/Admin/Phase3AdminResourcesTest.php`**: `/admin/workspaces`, `/admin/pixels`, `/admin/splash-pages`, `/admin/campaigns` (`200` admin / `403` regular user).
+8. **`tests/Arch/ArchitectureTest.php`**: cross-module `Models` isolation across all 11 modules and `App`.
 
 ### Live Browser Verification
-- Verify public Bio profile page (`/@{slug}`) and QR scan/share page (`/q/{publicId}`) render cleanly on `http://url-shortener.test` against real MariaDB + Redis with zero console/asset errors.
+- Verify public Campaign Hub (`/c/{slug}`), Splash/Media interstitial page, and Link Rotator (`/r/{slug}`) render cleanly on `http://url-shortener.test` against real MariaDB + Redis with zero console/asset errors.
 
 ---
 
-## 9. Acceptance Criteria
+## 8. Acceptance Criteria
 
-- [ ] `modules/Analytics`, `modules/QrCode`, and `modules/BioPage` are enabled, cleanly isolated, and pass all Pest Arch tests.
-- [ ] Link clicks, QR scans, and Bio views ingest asynchronously into `analytics_hits` and `analytics_daily_stats` with bot filtering, UA parsing, GeoIP fallback, interactive dashboards, and authorized CSV export.
-- [ ] QR Generator supports all 9 types, custom colors/shapes/logo, PNG & SVG downloads, and dynamic scan tracking.
-- [ ] Bio Pages support custom `/@{slug}` profiles, themes/colors, 8 block types, reordering, live preview, and outbound click tracking.
-- [ ] Filament 5 `/admin` automatically discovers all 7 module plugins.
+- [ ] 11 modules enabled with zero circular dependencies and passing Pest Architecture boundary tests across all 11 modules.
+- [ ] Teams/Workspaces support invitations, roles, server-side workspace switching, and tested cross-workspace isolation.
+- [ ] User Custom Domains verify via TXT/CNAME (`DnsVerifier`) and work seamlessly in link creation and redirect resolution.
+- [ ] Pixel Tracking supports 16 validated providers with zero raw JS injection and fires cleanly via redirect interstitial.
+- [ ] Splash Pages, 5 CTA Overlays, and Media Auto-Pages (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify) render cleanly on redirect interstitials.
+- [ ] Campaigns expose public `/c/{slug}` hub pages, aggregated analytics, and weighted/sequential `/r/{slug}` Link Rotator.
+- [ ] Geo (Country + State) & Device targeting and Custom Params / UTM merging work accurately and respect admin feature flags.
 - [ ] `composer lint:check`, `composer analyse` (Level 7), `php artisan test`, and `npm run build` all pass with 0 errors.
-- [ ] Living documentation (`docs/modules/{analytics,qr-code,bio-page}.md`, `roadmap.md`, `progress-log.md`, `modules.md`, `CHANGELOG.md`) updated and committed cleanly.
+- [ ] Living documentation updated and committed with verified Conventional Commits.
 
 ---
 
-## 10. Approval
+## 9. Approval
 
 - **Plan status:** Approved
-- **Approved scope:** Phase 2 (§3–§5)
+- **Approved scope:** Phase 3 (§3–§5)
 - **Approval evidence:** User approved implementation_plan.md artifact on 2027-01-01.

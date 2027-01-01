@@ -28,6 +28,10 @@ Welcome to the engineering and operations documentation for **JoypurHost URL Sho
 - [Analytics Module](modules/analytics.md) — Queued polymorphic hit ingestion, GeoIP, UA parsing, rollups, and CSV export
 - [QrCode Module](modules/qr-code.md) — 9-type customizable QR generator, logo embedding, dynamic scan tracking, SVG/PNG export
 - [BioPage Module](modules/bio-page.md) — Link-in-Bio profiles, 8 widget blocks, theme builder, `/@slug` public pages
+- [Team Module](modules/team.md) — Workspaces, team roles, hashed invitations, and workspace-scoped tenancy
+- [Pixel Module](modules/pixel.md) — 16 validated tracking pixel providers and safe snippet rendering
+- [Splash Module](modules/splash.md) — Custom splash pages, 5 CTA overlays, and 6-platform auto-media embeds
+- [Campaign Module](modules/campaign.md) — Shareable `/c/{slug}` hubs, sequential/weighted `/r/{slug}` rotators, and aggregated analytics
 
 ### Setup & Operations
 - [Local Development Guide](setup/local-development.md) — Herd, DBngin MariaDB/Redis, seeding, and testing
