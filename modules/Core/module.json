@@ -1,0 +1,15 @@
+{
+    "name": "Core",
+    "alias": "core",
+    "description": "Shared kernel module providing settings store, feature flags, and platform primitives.",
+    "keywords": [
+        "core",
+        "settings",
+        "feature-flags"
+    ],
+    "priority": 0,
+    "providers": [
+        "Modules\\Core\\Providers\\CoreServiceProvider"
+    ],
+    "files": []
+}
