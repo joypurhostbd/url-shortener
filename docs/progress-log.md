@@ -4,6 +4,24 @@ Chronological engineering log updated after every completed milestone.
 
 ---
 
+## 2027-01-01 — Post-Phase 7 Enhancement: Universal Git Management Integration (`modules/System`) & CI Upgrade
+
+- **Status:** Verified
+- **Approved scope:** Extend `modules/System` with hardened Git deployment & rollback primitives adapted from `maccpro/universal-git-management` (`in_place` + `atomic_symlink` strategies, SSH deploy key manager, stateless fail-closed GitHub/GitLab push webhooks, Filament `/admin/git-deployments`, CLI commands) + upgrade `.github/workflows/ci.yml` & `composer.json` Larastan memory limit + EGM plugin independent audit.
+- **Completed:**
+  - Added `system_git_deployments` & `system_git_deployment_steps` migration, 4 backed enums, 3 SOLID contracts, 5 DTOs, `SymfonyProcessRunner`, `ProcessGitEngine`, `DeploymentStateMachine`, `LaravelPipelineAdapter`, `InPlaceGitStrategy`, `AtomicSymlinkStrategy`, `SshDeployKeyGenerator`, `GitSettings`, `GitDeploymentOrchestrator`, `RunGitDeploymentJob`, `TriggerGitDeploymentAction`, `RollbackGitDeploymentAction`, stateless `GitWebhookController`, `super-admin`-only Filament `GitDeploymentsPage`, and CLI commands (`system:git-status`, `system:git-deploy`, `system:git-rollback`).
+  - Upgraded `.github/workflows/ci.yml` (pinned `actions/cache@v4.3.0` SHA, `sodium`/`pdo_sqlite`/`sqlite3`, `timeout-minutes: 20`, `workflow_dispatch`, live MariaDB 11.4 + Redis 7 probe) and `composer.json` (`phpstan analyse --memory-limit=1G`).
+  - Completed independent **EGM Plugin Audit** (`egm-design` + `egm-codebase-details`) and resolved every Critical, High, Medium, and Low finding (rollback path containment, read-only `base_path`, SSRF & leading-dash SSH validation, `pruneOldReleases` retention fix, post-activation `queue:restart`, non-detached rollback, byte-safe secret-redacted logs, stateless webhook replay/event/branch-delete guards).
+- **Verification evidence:**
+  - `php artisan migrate:fresh --seed` → 30 migrations + 8 seeders passed on MariaDB 12.3.2.
+  - `vendor/bin/pint --test` → Passed (`0` violations).
+  - `composer analyse` → Passed at **Level 7** (`0` errors across `app/` and all 20 modules).
+  - `php artisan system:git-status` & `--help` on `system:git-deploy` / `system:git-rollback` → Passed.
+  - `npm run build` → Vite Plus bundle built in 1.07s.
+  - `php artisan test` → **140/140 tests passed** (`1,720` assertions, incl. real bare Git repo `in_place` + `atomic_symlink` deploy/rollback tests, webhook/RBAC tests, and 20-module Arch tests).
+
+---
+
 ## 2027-01-01 — Phase 7: Hardened Web Installer, Ed25519-Signed 1-Click Updater, System Health & Production Readiness
 
 - **Status:** Verified (All 8 Phases & 26 Features Complete)

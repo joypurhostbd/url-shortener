@@ -296,6 +296,16 @@ Upload both `url-shortener-1.1.0.zip` and `manifest.json` to `https://releases.j
    - Automatic `optimize:clear`, `queue:restart`, `opcache_reset()`, and authoritative version bump on success.
 5. Reload PHP-FPM (`systemctl reload php8.6-fpm`) when `opcache.validate_timestamps = 0`.
 
+### 6.4 Universal Git Deployments (`/admin/git-deployments` & Push Webhooks)
+
+For direct Git-based maintenance without packaging ZIP releases, `modules/System` includes a **`super-admin`-only Universal Git Deployment Manager** sharing the exact same distributed lock (`system:update:lock`) with the Ed25519 Signed ZIP Updater:
+
+1. Configure `SYSTEM_GIT_BASE_PATH` (read-only from `.env`), optional `SYSTEM_GIT_ALLOWED_HOSTS=github.com`, and `SYSTEM_GIT_DEPLOY_STRATEGY` (`in_place` for single-directory vhosts or `atomic_symlink` for zero-downtime `releases/` + `shared/` + `current` vhosts).
+2. Open `/admin/git-deployments` as `super-admin`, click **Generate New Keypair** to create a `0600` Ed25519 deploy key in `storage/app/private/git-deploy/`, and add the public key to GitHub → **Settings → Deploy keys**.
+3. Set the repository URL (`git@github.com:<org>/<repo>.git`), target branch (`main`), pipeline toggles, and a strong **Webhook Secret** (stored encrypted at rest).
+4. Optional auto-deploy: add the stateless fail-closed webhook URL (`https://<domain>/webhooks/system/git/github` with `X-Hub-Signature-256` and `push` events only) in GitHub Webhooks.
+5. Trigger manual deploys or instant 1-click rollbacks from `/admin/git-deployments` or via CLI (`php artisan system:git-status`, `php artisan system:git-deploy`, `php artisan system:git-rollback`). Remember to reload PHP-FPM (`systemctl reload php8.6-fpm`) when `opcache.validate_timestamps = 0` since CLI queue workers cannot invalidate PHP-FPM OPcache.
+
 ---
 
 ## 7. Automated Daily Encrypted Backup & Verified Restore Drill

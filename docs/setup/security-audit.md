@@ -11,7 +11,7 @@ All 20 modular monolith domains have been audited and verified against automated
 
 - **Static Analysis:** Larastan **Level 7** — `0 errors` across `app/` and all 20 `modules/*`.
 - **Architecture Isolation:** `tests/Arch/ArchitectureTest.php` dynamically enforces **zero cross-module Eloquent model imports** across all 20 modules and `App\`, plus `declare(strict_types=1)` across every module class.
-- **Automated Security & Functional Coverage:** Pest 5 suite (`134 tests`) covering RBAC, workspace isolation, payment signature verification, SSRF blocking, XSS sanitization, Web Installer lockout + `INSTALLER_TOKEN` + `.env` whitelist, and Ed25519 updater tampering/Zip-Slip/anti-downgrade/rollback defenses.
+- **Automated Security & Functional Coverage:** Pest 5 suite (`140 tests`, `1,720 assertions`) covering RBAC, workspace isolation, payment signature verification, SSRF blocking, XSS sanitization, Web Installer lockout + `INSTALLER_TOKEN` + `.env` whitelist, Ed25519 updater tampering/Zip-Slip/anti-downgrade/rollback defenses, and Universal Git Management SSRF/leading-dash-SSH/path-traversal/stateless-webhook/rollback defenses.
 
 ---
 

@@ -12,9 +12,13 @@ The `System` module provides the **Hardened Web Installer**, **Ed25519-Signed 1-
 - **Fail-Closed Installer Lock (`EnsureNotInstalled`):** Returns HTTP `404` on all `/install` routes whenever `storage/app/installed.lock` exists **or** a `super-admin` user already exists in the database (and fails closed in `production` on DB outages).
 - **Ed25519-Signed 1-Click Updater (`/admin/system-updater`):** Restricted strictly to `super-admin` (`canAccess`, `checkUpdates`, and `applyUpdate`, with `#[Locked]` Livewire manifest state). Verifies HTTPS (port 443, no userinfo) + DNS private-IP rejection + `UPDATE_ALLOWED_HOSTS` + SSRF policy + no HTTP redirects + anti-downgrade SemVer (`SystemVersionResolver`) + detached `ext-sodium` Ed25519 signature (`jph-release-v2`) + streamed download cap + SHA-256 checksum + safe index-based ZIP inspection before creating a `0600` pre-update backup, entering maintenance mode (`artisan down`), atomically overlaying files, running `migrate --force`, `optimize:clear`, `queue:restart`, and `opcache_reset()`, and automatically rolling back migrations + files on any error.
 - **System Health & Security Auditor (`/admin/system-health`):** Live diagnostics for **PHP Runtime & Extensions**, **Database Connection**, **Cache Store**, **Storage Writable**, **Application Encryption Key (`APP_KEY`)**, **Debug Mode Posture**, **Web Installer Lock**, **Ed25519 Signed Updater**, and **Modular Monolith Registry**.
+- **Universal Git Deployment Manager (`/admin/git-deployments`):** Hardened Git-native deployment engine adapted from `maccpro/universal-git-management` and restricted strictly to **`super-admin`**. Supports dual Strategy Pattern (`in_place` fast-forward with clean-tree guard & maintenance mode, or `atomic_symlink` with `releases/` + `shared/` + atomic `current` switch + retention pruning), 1-click rollback (never detached `HEAD`), Ed25519 SSH deploy key generation (`0600` in private storage), stateless fail-closed GitHub (`X-Hub-Signature-256` + `X-GitHub-Event: push` + `X-GitHub-Delivery` replay guard) and GitLab (`X-Gitlab-Token` + `X-Gitlab-Event: Push Hook`) webhooks, shared distributed lock (`system:update:lock`), and live step-by-step log viewer.
 - **CLI Tooling:**
   - `php artisan system:sign-release <archive> --release-version=... --download-url=... --private-key-file=... [--min-php=8.6.0] [--notes=...]`
   - `php artisan system:install-lock [--by=cli]`
+  - `php artisan system:git-status [--fetch]`
+  - `php artisan system:git-deploy [--branch=...] [--sync]`
+  - `php artisan system:git-rollback [--deployment=<public_id>] [--sync]`
 
 ---
 
@@ -35,6 +39,10 @@ The `System` module provides the **Hardened Web Installer**, **Ed25519-Signed 1-
 | `error_message` | `TEXT` NULL | Failure / rollback diagnostic message |
 | `started_at` / `completed_at` | `TIMESTAMP` NULL | Execution timestamps |
 
+### `system_git_deployments` & `system_git_deployment_steps`
+- `system_git_deployments`: `id`, `public_id` (ULID), `triggered_by_user_id` (FK → `users.id`), `trigger_type` (`manual`, `webhook`, `rollback`, `cli`), `strategy` (`in_place`, `atomic_symlink`), `branch`, `from_commit`, `to_commit`, `commit_message`, `commit_author`, `release_path`, `status` (`DeploymentStatus` state machine), `failure_message` (byte-truncated & secret-redacted), `duration_seconds`, `started_at`, `completed_at`.
+- `system_git_deployment_steps`: `id`, `deployment_id` (FK → `system_git_deployments.id` cascade), `step_order`, `step_key`, `step_name`, `step_type`, `status` (`StepStatus`), `exit_code`, `output_log` (byte-truncated & secret-redacted), `duration_ms`, `started_at`, `completed_at`.
+
 ---
 
 ## 3. Contracts & Services
@@ -44,6 +52,9 @@ The `System` module provides the **Hardened Web Installer**, **Ed25519-Signed 1-
 | `Modules\System\Contracts\ReleaseVerifier` | `Ed25519ReleaseVerifier` | Validates HTTPS/port-443/no-userinfo/DNS-private-IP/SSRF/allowed host, anti-downgrade SemVer, `min_php`, detached Ed25519 signature over `jph-release-v2` (`version`, `sha256`, `min_php`, `download_url`, `sha256(release_notes)`), and archive SHA-256 |
 | `Modules\System\Contracts\ArchiveExtractor` | `SafeZipArchiveExtractor` | Inspects ZIP entries by numeric index against duplicate paths, Zip-Slip (`../`), absolute paths, symlinks, actual chunk-counted Zip-Bomb ceiling (`max_uncompressed_bytes`), entry count cap (`max_entries`), and protected prefixes (`.env`, `.git/`, `storage/`, `bootstrap/cache/`, `public/storage/`) |
 | `Modules\System\Contracts\EnvironmentWriter` | `SafeEnvWriter` | Atomic temp-file + rename `.env` writer (`0600`) enforcing explicit `system.installer.allowed_env_keys` whitelist, rejecting `\r`/`\n`/`\0` control characters and symlinks |
+| `Modules\System\Contracts\ProcessRunner` | `SymfonyProcessRunner` | Explicit argument-array process execution with timeout & output callbacks (zero shell interpolation) |
+| `Modules\System\Contracts\GitEngine` | `ProcessGitEngine` | SSRF/injection-hardened Git operations (`-c http.followRedirects=false`, `-c protocol.file.allow=never`, POSIX-quoted `GIT_SSH_COMMAND` with `UserKnownHostsFile`, `BatchMode=yes`, `IdentitiesOnly=yes`) |
+| `Modules\System\Contracts\GitDeploymentStrategy` | `InPlaceGitStrategy`, `AtomicSymlinkStrategy` | Strategy Pattern supporting single-folder panel vhosts (`in_place`) and zero-downtime symlink releases (`atomic_symlink`) |
 
 ---
 
@@ -53,6 +64,7 @@ The `System` module provides the **Hardened Web Installer**, **Ed25519-Signed 1-
 - **Pages:**
   - `/admin/system-health` (`SystemHealthPage`) — visible to `super-admin` and `admin`.
   - `/admin/system-updater` (`SystemUpdaterPage`) — strictly restricted to **`super-admin`** (`canAccess()`, `checkUpdates()`, and `applyUpdate()` all enforce `RoleName::SuperAdmin`).
+  - `/admin/git-deployments` (`GitDeploymentsPage`) — strictly restricted to **`super-admin`** (live Git status, 1-click deploy & rollback, step log viewer, SSH deploy key manager, and encrypted webhook settings).
 
 ---
 
@@ -73,3 +85,11 @@ The `System` module provides the **Hardened Web Installer**, **Ed25519-Signed 1-
 - `system.updater.max_entries` (`UPDATE_MAX_ENTRIES`, default `5000`)
 - `system.updater.max_uncompressed_bytes` (`UPDATE_MAX_UNCOMPRESSED_BYTES`, default `209715200` / 200 MB)
 - `system.updater.protected_prefixes` (`['.env', '.git/', 'storage/', 'bootstrap/cache/', 'public/storage/']`)
+- `system.git.strategy` (`SYSTEM_GIT_DEPLOY_STRATEGY`, default `in_place`; options `in_place`, `atomic_symlink`)
+- `system.git.base_path` (`SYSTEM_GIT_BASE_PATH`, infrastructure-owned read-only deployment root; defaults to `base_path()`)
+- `system.git.key_dir` (`SYSTEM_GIT_KEY_DIR`, default `storage/app/private/git-deploy`)
+- `system.git.allowed_hosts` (`SYSTEM_GIT_ALLOWED_HOSTS`, optional comma-separated host allowlist)
+- `system.git.keep_releases` (`SYSTEM_GIT_KEEP_RELEASES`, default `5`)
+- `system.git.command_timeout` (`SYSTEM_GIT_COMMAND_TIMEOUT`, default `600`)
+- `system.git.min_free_bytes` (`SYSTEM_GIT_MIN_FREE_BYTES`, default `52428800`)
+- `system.git.composer_bin` / `system.git.npm_bin` (configurable binary paths for minimal Supervisor `PATH`)

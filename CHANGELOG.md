@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Universal Git Management Integration (`modules/System`) & CI Upgrade
+- Extended `modules/System` incrementally with a hardened **Universal Git Deployment Manager** adapted from `maccpro/universal-git-management` (zero duplicate code, preserving the existing Ed25519 Signed ZIP Updater and sharing `system:update:lock`):
+  - Added `system_git_deployments` and `system_git_deployment_steps` tables, `DeploymentStatus` / `StepStatus` / `DeploymentTrigger` / `GitDeployStrategy` enums, `ProcessRunner` / `GitEngine` / `GitDeploymentStrategy` contracts, and DTOs.
+  - Implemented `SymfonyProcessRunner`, SSRF/injection-hardened `ProcessGitEngine` (`-c http.followRedirects=false`, `-c protocol.file.allow=never`, `UserKnownHostsFile`, `BatchMode=yes`, POSIX-quoted `GIT_SSH_COMMAND`), `DeploymentStateMachine`, `LaravelPipelineAdapter` (pre-activation build/migrate/storage:link + post-activation `queue:restart`), `InPlaceGitStrategy` (clean-tree guard, maintenance mode, non-detached rollback), `AtomicSymlinkStrategy` (`releases/` + `shared/` + atomic `current` switch + retention pruning + strict child-dir rollback containment), `SshDeployKeyGenerator` (`0600` rotation with cleanup), `GitSettings` (infrastructure-owned read-only `base_path`, encrypted `webhook_secret`), `GitDeploymentOrchestrator` (byte-safe truncation + secret redaction), `RunGitDeploymentJob` (`failed()` recovery hook), `TriggerGitDeploymentAction`, and `RollbackGitDeploymentAction`.
+  - Added stateless fail-closed `POST /webhooks/system/git/{provider}` (`github` HMAC-SHA256 + `X-GitHub-Event: push` + delivery UUID replay deduplication; `gitlab` `X-Gitlab-Token` + `Push Hook`; ignores branch deletions), `super-admin`-only Filament `/admin/git-deployments`, and CLI commands (`system:git-status`, `system:git-deploy`, `system:git-rollback`).
+- Upgraded `.github/workflows/ci.yml` (PHP 8.6 `sodium`/`pdo_sqlite`/`sqlite3`, pinned `actions/cache@0057852b...`, `timeout-minutes: 20`, `workflow_dispatch`, branch-safe `concurrency`, `MARIADB_*` live migration/seeder/Redis probe) and `composer.json` (`phpstan analyse --memory-limit=1G`).
+- Completed independent EGM Plugin Audit (`egm-design` + `egm-codebase-details`) on the Git deployment subsystem and resolved all Critical, High, Medium, and Low findings.
+
 ### Added — Phase 7 (Hardened Web Installer, Ed25519-Signed 1-Click Updater, System Health & Production Runbooks)
 - Created `modules/System` (`priority: 1`, 20th and final module):
   - `system_update_logs` audit table and `UpdateStatus` enum (`checking`, `backing_up`, `applying`, `completed`, `rolled_back`, `failed`).
