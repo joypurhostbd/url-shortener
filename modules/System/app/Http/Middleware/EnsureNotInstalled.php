@@ -23,7 +23,14 @@ final class EnsureNotInstalled
 
         $expectedToken = trim((string) config('system.installer.install_token', ''));
         if ($expectedToken !== '') {
-            $provided = trim((string) ($request->query('token') ?? $request->input('install_token') ?? $request->header('X-Installer-Token', '')));
+            $provided = '';
+            foreach ([$request->query('token'), $request->input('install_token'), $request->header('X-Installer-Token')] as $candidate) {
+                if (is_string($candidate) && trim($candidate) !== '') {
+                    $provided = trim($candidate);
+                    break;
+                }
+            }
+
             if ($provided === '' || ! hash_equals($expectedToken, $provided)) {
                 abort(403, 'Valid INSTALLER_TOKEN is required to access the web installer.');
             }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\System\Services;
 
+use Illuminate\Support\Facades\DB;
 use Modules\System\Data\RequirementCheckData;
 
 final class SystemRequirementsChecker
@@ -60,5 +61,25 @@ final class SystemRequirementsChecker
         }
 
         return true;
+    }
+
+    /**
+     * @return array{connected: bool, detail: string}
+     */
+    public function checkDatabaseConnection(): array
+    {
+        try {
+            DB::connection()->getPdo();
+
+            return [
+                'connected' => true,
+                'detail' => (string) config('database.default').' connected',
+            ];
+        } catch (\Throwable) {
+            return [
+                'connected' => false,
+                'detail' => 'Unable to connect to the configured database. Check .env DB settings.',
+            ];
+        }
     }
 }

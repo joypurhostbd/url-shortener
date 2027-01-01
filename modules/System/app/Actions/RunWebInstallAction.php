@@ -8,7 +8,8 @@ use App\Enums\RoleName;
 use App\Models\User;
 use Database\Seeders\RolesSeeder;
 use Illuminate\Support\Facades\Artisan;
-use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
 use Modules\Appearance\Database\Seeders\AppearanceDatabaseSeeder;
 use Modules\Billing\Database\Seeders\BillingDatabaseSeeder;
@@ -40,9 +41,21 @@ final class RunWebInstallAction
         ?string $envPath = null,
         bool $runMigrations = true,
     ): User {
-        $lock = Cache::lock('system:install:lock', 120);
+        @set_time_limit(300);
 
-        if (! $lock->get()) {
+        // Use filesystem flock() mutex so locking works pre-migration even under CACHE_STORE=database
+        $mutexPath = storage_path('app/.installer.mutex');
+        $mutexDir = dirname($mutexPath);
+        if (! is_dir($mutexDir)) {
+            @mkdir($mutexDir, 0755, true);
+        }
+
+        $lockHandle = @fopen($mutexPath, 'cb');
+        if (! is_resource($lockHandle) || ! flock($lockHandle, LOCK_EX | LOCK_NB)) {
+            if (is_resource($lockHandle)) {
+                fclose($lockHandle);
+            }
+
             throw ValidationException::withMessages(['installer' => 'Installation is already in progress.']);
         }
 
@@ -62,6 +75,14 @@ final class RunWebInstallAction
 
             if (strlen($adminPassword) < 12) {
                 throw ValidationException::withMessages(['admin_password' => 'Administrator password must be at least 12 characters.']);
+            }
+
+            try {
+                DB::connection()->getPdo();
+            } catch (\Throwable $e) {
+                Log::error('Web installer DB connectivity failure', ['error' => $e->getMessage()]);
+
+                throw ValidationException::withMessages(['database' => 'Unable to connect to the configured database. Verify .env DB settings.']);
             }
 
             if ($envUpdates !== [] && $envPath !== null) {
@@ -90,20 +111,78 @@ final class RunWebInstallAction
                 throw ValidationException::withMessages(['admin_email' => 'An account with this email already exists.']);
             }
 
-            $admin = User::query()->create([
-                'name' => trim($adminName) !== '' ? trim($adminName) : 'Super Admin',
-                'email' => $email,
-                'password' => $adminPassword,
-            ]);
+            /** @var User $admin */
+            $admin = DB::transaction(static function () use ($adminName, $email, $adminPassword): User {
+                $created = User::query()->create([
+                    'name' => trim($adminName) !== '' ? trim($adminName) : 'Super Admin',
+                    'email' => $email,
+                    'password' => $adminPassword,
+                ]);
 
-            $admin->forceFill(['email_verified_at' => now()])->save();
-            $admin->syncRoles([RoleName::SuperAdmin->value]);
+                $created->forceFill(['email_verified_at' => now()])->save();
+                $created->syncRoles([RoleName::SuperAdmin->value]);
 
+                return $created;
+            });
+
+            // Lock BOTH Stage 1 & Stage 2 immediately after Super Admin commits (before slower asset publishing)
             $this->state->writeLockFile($admin->email);
+
+            if (! app()->environment('testing')) {
+                $publicStorage = public_path('storage');
+                if (! is_link($publicStorage) && ! is_dir($publicStorage)) {
+                    try {
+                        Artisan::call('storage:link', ['--no-interaction' => true]);
+                    } catch (\Throwable) {
+                        // Non-fatal on hosts disallowing symlink()
+                    }
+                }
+
+                try {
+                    Artisan::call('filament:assets');
+                } catch (\Throwable) {
+                    // Non-fatal fallback
+                }
+
+                try {
+                    Artisan::call('optimize:clear');
+                } catch (\Throwable) {
+                    // Non-fatal fallback
+                }
+
+                // Clean up Stage 1 temporary bootstrap artifacts (composer.phar, .csrf_key)
+                $this->purgeDirectory(storage_path('app/installer'));
+            }
 
             return $admin;
         } finally {
-            $lock->release();
+            flock($lockHandle, LOCK_UN);
+            fclose($lockHandle);
         }
+    }
+
+    private function purgeDirectory(string $dir): void
+    {
+        if (! is_dir($dir) || is_link($dir)) {
+            return;
+        }
+
+        $items = scandir($dir);
+        if (! is_array($items)) {
+            return;
+        }
+
+        foreach ($items as $item) {
+            if ($item === '.' || $item === '..') {
+                continue;
+            }
+            $path = $dir.DIRECTORY_SEPARATOR.$item;
+            if (is_dir($path) && ! is_link($path)) {
+                $this->purgeDirectory($path);
+            } else {
+                @unlink($path);
+            }
+        }
+        @rmdir($dir);
     }
 }

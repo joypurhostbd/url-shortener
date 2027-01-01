@@ -15,12 +15,24 @@ final class SystemController extends Controller
 {
     public function index(Request $request, SystemRequirementsChecker $checker): View
     {
+        $dbStatus = $checker->checkDatabaseConnection();
+        $token = '';
+        foreach ([$request->query('token'), $request->header('X-Installer-Token')] as $candidate) {
+            if (is_string($candidate) && trim($candidate) !== '') {
+                $token = trim($candidate);
+                break;
+            }
+        }
+
         return view('system::install', [
             'checks' => $checker->checkAll(),
             'allPassed' => $checker->allPassed(),
+            'dbConnected' => $dbStatus['connected'],
+            'dbDetail' => $dbStatus['detail'],
+            'hasViteManifest' => is_file(public_path('build/manifest.json')),
             'appUrl' => (string) config('app.url', 'http://localhost'),
             'appName' => (string) config('app.name', 'JoypurHost Shortener'),
-            'installToken' => trim((string) $request->query('token', '')),
+            'installToken' => $token,
             'envWritable' => is_writable(base_path()),
         ]);
     }

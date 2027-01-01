@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\Route;
 use Modules\System\Http\Controllers\SystemController;
 use Modules\System\Http\Middleware\EnsureNotInstalled;
 
-Route::middleware([EnsureNotInstalled::class, 'throttle:10,1'])
+Route::middleware([EnsureNotInstalled::class, 'throttle:15,1'])
     ->prefix('install')
     ->group(function (): void {
         Route::get('/', [SystemController::class, 'index'])->name('system.install.index');
