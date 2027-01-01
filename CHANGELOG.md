@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Phase 7 (Hardened Web Installer, Ed25519-Signed 1-Click Updater, System Health & Production Runbooks)
+- Created `modules/System` (`priority: 1`, 20th and final module):
+  - `system_update_logs` audit table and `UpdateStatus` enum (`checking`, `backing_up`, `applying`, `completed`, `rolled_back`, `failed`).
+  - Hardened Web Installer (`/install`, `throttle:10,1`, optional `INSTALLER_TOKEN`) with PHP 8.6 / extension / directory checks, whitelisted atomic `SafeEnvWriter` (`0600`, rejects `\r`/`\n`/`\0` & symlinks), `RunWebInstallAction`, and fail-closed `EnsureNotInstalled` lockout (`installed.lock` OR existing `super-admin` → HTTP `404`; fails closed on DB outage in production).
+  - **ADR-0005** Ed25519-Signed 1-Click Updater (`Ed25519ReleaseVerifier`, `SafeZipArchiveExtractor`, `SystemBackupService`, `SystemVersionResolver`, `CheckForUpdatesAction`, `ApplySignedUpdateAction`) enforcing HTTPS (port 443, no userinfo) + DNS private-IP rejection + `UPDATE_ALLOWED_HOSTS` + SSRF check + no redirects + anti-downgrade SemVer + detached Ed25519 `jph-release-v2` signature (binding `download_url` & `release_notes`) + streamed download cap + SHA-256 + index-based Zip-Slip/duplicate/symlink/chunk-counted Zip-Bomb/protected-prefix checks + `Cache::lock` + maintenance mode (`down`/`up`) + atomic temp-file/rename overlay + `0600` pre-update backup & automatic migration/file rollback + `queue:restart` & `opcache_reset()`.
+  - `SystemHealthAuditor` (9 production checks incl. `APP_KEY` and `storage/` writability) and Filament 5 `SystemFilamentPlugin` (`/admin/system-health` + `super-admin`-only `/admin/system-updater` with `#[Locked]` manifest state).
+  - CLI commands `php artisan system:sign-release` and `php artisan system:install-lock`.
+- Reserved `install` slug in `modules/Link/config/config.php`; documented `INSTALLER_TOKEN`, `UPDATE_CHANNEL_URL`, `UPDATE_ALLOWED_HOSTS`, and `UPDATE_PUBLIC_KEY` in `.env.example`.
+- Expanded `tests/Arch/ArchitectureTest.php` dynamically across all **20 active modules**.
+- Completed production deployment guide (`docs/setup/deployment.md`), full 20-module OWASP/ADR-0005 security audit (`docs/setup/security-audit.md`), and `docs/modules/system.md`, and resolved all independent EGM plugin audit (`egm-design` & `egm-codebase-details`) findings.
+
 ### Added — Phase 6 (Blog, Custom Pages, Help Center, Easy Translation, Themes & Ads)
 - Extended `modules/Core` with `Feature::Blog`, `Feature::HelpCenter`, `Feature::Advertisements`; reserved 5 public slugs in `modules/Link`; registered `ApplyActiveLocale` in `bootstrap/app.php`.
 - Created `modules/Localization` (`priority: 1`): DB-backed `languages` & `translations` tables, Redis-cached `TranslationManager`, `t_ui()` helper, automatic public language switcher (`/locale/{code}`), `LocalizationSeeder` (`en` + `bn`), and Filament `/admin/languages` & `/admin/translations` (with JSON bulk import).

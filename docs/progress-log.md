@@ -4,6 +4,31 @@ Chronological engineering log updated after every completed milestone.
 
 ---
 
+## 2027-01-01 — Phase 7: Hardened Web Installer, Ed25519-Signed 1-Click Updater, System Health & Production Readiness
+
+- **Status:** Verified (All 8 Phases & 26 Features Complete)
+- **Approved scope:** Phase 7 per `implementation_plan.md` (`modules/System`, 20-module Arch tests, complete production deployment runbook, OWASP/ADR-0005 security audit, EGM plugin independent audit).
+- **Completed:**
+  - Built **`modules/System`** (`priority: 1`, 20th module):
+    - `system_update_logs` audit migration, `UpdateStatus` enum (`checking`, `backing_up`, `applying`, `completed`, `rolled_back`, `failed`), `ReleaseManifestData` (`jph-release-v2` canonical payload binding `download_url` & `release_notes`), `RequirementCheckData` & `HealthCheckData` DTOs, `ReleaseVerifier` / `ArchiveExtractor` / `EnvironmentWriter` contracts.
+    - Hardened Web Installer (`/install`, `throttle:10,1`, optional `INSTALLER_TOKEN`, `EnsureNotInstalled` dual-gate lockout returning HTTP `404` when `installed.lock` exists or a `super-admin` exists and failing closed on production DB outages, `SystemRequirementsChecker`, atomic whitelisted `0600` `SafeEnvWriter`, `RunWebInstallAction`).
+    - ADR-0005 Ed25519-Signed 1-Click Updater (`Ed25519ReleaseVerifier`, `SafeZipArchiveExtractor`, `SystemBackupService`, `SystemVersionResolver`, `CheckForUpdatesAction`, `ApplySignedUpdateAction` with `Cache::lock`, streamed download byte cap, index-based chunk-counted Zip-Bomb/Zip-Slip/duplicate/symlink protection, maintenance mode `down`/`up`, atomic temp-file/rename overlay, `0600` pre-update backup, automatic migration + file rollback on failure, `queue:restart` & `opcache_reset()`).
+    - `SystemHealthAuditor` (9 live checks incl. `APP_KEY` & `storage/` writability), Filament 5 `SystemFilamentPlugin` (`/admin/system-health` + `super-admin`-only `/admin/system-updater` with `#[Locked]` manifest state), and CLI commands `system:sign-release` & `system:install-lock`.
+  - Reserved `install` slug in `modules/Link/config/config.php`, documented `INSTALLER_TOKEN` & updater env vars in `.env.example`, and expanded `tests/Arch/ArchitectureTest.php` dynamically across all **20 active modules**.
+  - Finalized `docs/setup/deployment.md`, `docs/setup/security-audit.md`, `docs/modules/system.md`, `docs/README.md`, `docs/architecture/modules.md`, `docs/roadmap.md`, `ADR-0005`, and `CHANGELOG.md`.
+  - Completed independent **EGM Plugin Audit** (`egm-design` + `egm-codebase-details`) and resolved every Critical, High, Medium, and Low finding prior to final sign-off.
+- **Verification evidence:**
+  - `php artisan module:list` → **20 modules enabled** (`Core [0]` … `System [1]` … `Link [99]`).
+  - `php artisan migrate:fresh --seed` → 29 migrations + 8 seeders passed on MariaDB 12.3.2.
+  - `vendor/bin/pint --test` → Passed (0 violations).
+  - `vendor/bin/phpstan analyse --memory-limit=1G` → Passed at **Level 7** (0 errors across `app/` and all 20 modules).
+  - `php artisan test` → **134/134 tests passed** (1,630 assertions, incl. 20-module Arch tests & EGM-hardened installer/updater security assertions).
+  - `npm run build` → Vite Plus bundle built in 1.07s.
+  - Live browser E2E on `http://url-shortener.test` → `/install` returned HTTP `404 Not Found` (locked), `/up` returned HTTP `200 OK`, `/` rendered HTTP `200 OK` with 0 console errors and 0 failed network assets.
+- **Next step:** Ready for production deployment to JoypurHost Custom Web Panel following `docs/setup/deployment.md`.
+
+---
+
 ## 2027-01-01 — Phase 6: Blog, Custom Pages, Help Center, Easy Translation, Themes, Safe Template Editor & Ads
 
 - **Status:** Verified

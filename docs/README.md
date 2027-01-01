@@ -40,7 +40,9 @@ Welcome to the engineering and operations documentation for **JoypurHost URL Sho
 - [Localization Module](modules/localization.md) — Easy Translation DB language manager, JSON import/export, and automatic locale switcher
 - [Appearance Module](modules/appearance.md) — 3 color schemes (default/light/dark), child themes, ADR-0005 Safe Template Editor, and ad slots
 - [CMS Module](modules/cms.md) — Built-in Blog, Custom Pages, and searchable Dedicated Help Center / FAQ
+- [System Module](modules/system.md) — Hardened Web Installer, Ed25519-Signed 1-Click Updater with Pre-Update Backup & Rollback, System Health Auditor, and CLI Release Signer
 
 ### Setup & Operations
 - [Local Development Guide](setup/local-development.md) — Herd, DBngin MariaDB/Redis, seeding, and testing
-- [Deployment Guide](setup/deployment.md) — JoypurHost custom web panel production architecture (expanded in Phase 7)
+- [Deployment Guide](setup/deployment.md) — Complete JoypurHost custom web panel production runbook (Nginx, Caddy TLS, PHP 8.6-FPM, Redis, Supervisor, Cron, Ed25519 signing, backup & restore)
+- [Security Audit Matrix](setup/security-audit.md) — Full 20-module OWASP Top 10:2021 and ADR-0005 security audit report

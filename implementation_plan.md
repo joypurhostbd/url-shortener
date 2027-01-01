@@ -1,61 +1,75 @@
-# Implementation Plan: Phase 6 — Blog, Custom Pages, Help Center, Easy Translation, Themes, Safe Template Editor & Ads
+# Implementation Plan: Phase 7 — Hardened Web Installer, Ed25519-Signed 1-Click Updater, System Health & Production Runbook
+
+> **EGM Audit Note:** The external EGM subagents (`egm-design`, `egm-implementation-readiness`, `egm-codebase-details`, `egm-zoom-out`) returned `RESOURCE_EXHAUSTED (429)` on quota, so all 4 EGM review lenses were applied directly against the live codebase and ADR-0005. Every Critical/High design & readiness finding (anti-downgrade version checks, canonical Ed25519 signing payload, redirect-disabled SSRF defense, Zip-Bomb limits, installer concurrency & symlink protection, isolated `$targetRoot` testability, and honest file+DB rollback semantics) has been built directly into this plan.
 
 ## 1. Objective
-- **User request:** Build Phase 6 of the JoypurHost URL Shortener internal SaaS on PHP 8.6 + Laravel 13 modular monolith:
-  1. **Full-Featured Blog, Custom Pages & Dedicated Help Center (`modules/Cms`):** Manage blog categories/posts (with SEO metadata and view tracking), custom legal/marketing pages, and a searchable Help Center / FAQ with helpfulness voting — all inside Filament 5 with zero third-party CMS dependencies.
-  2. **Easy Translation (`modules/Localization`):** Database-backed Language Manager (create/edit/delete languages with LTR/RTL support, edit translation strings, JSON import/export) that automatically populates the live language switcher menu without redeployment.
-  3. **Responsive Template with 3 Schemes (Default / Light / Dark), Child Themes, ADR-0005 Safe Template Editor & Advertisements (`modules/Appearance`):** Manage parent/child themes, color schemes, safe CSS design tokens, sanitized custom CSS & header/footer snippets (strictly zero Blade/PHP execution per ADR-0005), and configurable ad slots (auto-hidden for paid plans when enabled).
-- **Current behavior:** Phases 0–5 are verified and committed (`16` enabled modules, `121/121` Pest + Arch tests passing, Larastan Level 7 with `0` errors). Currently the public homepage (`welcome.blade.php`) has no Blog, Help Center, Custom Pages, dynamic Language Switcher, Theme Token/Child-Theme system, or Ad Slot placements.
-- **Desired behavior:** Add 3 clean, decoupled modules (`Localization [1]`, `Appearance [2]`, `Cms [3]` → **19 enabled modules**) integrated seamlessly into the public homepage header/footer and Filament 5 `/admin`, preserving strict modular boundaries, zero XSS/RCE vectors, and 100% backward compatibility.
+- **User request:** Complete **Phase 7 (Final Phase)** of the JoypurHost URL Shortener internal SaaS on PHP 8.6 + Laravel 13 modular monolith:
+  1. **Hardened Quick & Easy Web Installer (`modules/System`):** Step-by-step web wizard (`/install`) verifying PHP/extensions/permissions, testing DB & Redis connectivity, safely writing `.env`, running migrations & idempotent seeders, creating the `super-admin` account dynamically, and permanently locking itself (`storage/app/installed.lock` + DB super-admin check → `404` thereafter).
+  2. **Ed25519-Signed 1-Click Updater (`modules/System`, ADR-0005):** Pulls releases exclusively from JoypurHost's internal release channel, enforces strict version upgrade (`>`), disables HTTP redirects + checks pinned `UPDATE_ALLOWED_HOSTS` + `UrlSafetyChecker`, verifies SHA-256 + detached Ed25519 signature (`ext-sodium`), blocks Zip-Slip/symlinks/Zip-Bombs/protected-path overwrites, creates a pre-update backup ZIP, overlays staged files under a concurrency lock, runs migrations, and automatically restores the pre-update backup on failure.
+  3. **System Health & Security Audit (`/admin/system-health` + `docs/setup/security-audit.md`) & Complete Production Deployment Guide (`docs/setup/deployment.md`)** for JoypurHost's Custom Web Panel (Nginx + Caddy on-demand TLS for user custom domains, PHP 8.6-FPM, MariaDB 11+, Redis 7+, Supervisor, Cron, Ed25519 release signing workflow, backup & verified restore drill).
+- **Current behavior:** Phases 0–6 are verified and committed (`19` enabled modules, `129/129` Pest + Arch tests passing, Larastan Level 7 with `0` errors). `modules/System` (20th module) does not exist yet and `docs/setup/deployment.md` is a Phase 0 outline.
+- **Desired behavior:** `modules/System` (`priority: 1`) completes all **20 planned modules** and all **26 requested features** with zero RCE/Zip-Slip/re-install vulnerabilities, full 20-module Arch boundary tests, and production-ready operations docs.
 
 ---
 
 ## 2. Repository Findings
-- **Application/framework versions (Verified):** PHP `8.6.1`, Laravel `13.49.0`, Livewire `4.4.14`, Flux `2.22`, Filament `5.12.7`, `nwidart/laravel-modules` `13.7.0`, Pest `5.5` + Arch `5.0`, Larastan `3.16` (Level 7), Pint `1.33`.
-- **Relevant architecture (Verified):**
-  - `16` active modules (`Core [0]` … `Link [99]`).
-  - `resources/views/welcome.blade.php` is the public landing page where Blog, Help Center, Pricing, Language Switcher, Theme CSS tokens, Scheme Switcher, Footer Custom Pages, and Ad Slots will render conditionally via safe module Blade partials (`@includeIf(...)`) without importing any module models in `app/`.
-  - `docs/architecture/decisions/ADR-0005-hardened-updater-and-template-editor.md` explicitly mandates that the Template Editor **never** executes arbitrary Blade/PHP — edits are restricted to child-theme CSS design tokens, sanitized custom CSS, and sanitized header/footer snippets.
-  - `modules/Link/config/config.php` defines `reserved_slugs`; needs `'blog'`, `'help'`, `'pages'`, `'locale'`, `'theme-scheme'` added so short-link slugs cannot shadow Phase 6 public routes.
-  - `bootstrap/app.php` registers web middleware; `ApplyActiveLocale` will be appended cleanly to apply the visitor's active DB-validated locale.
-- **Working-tree state (Verified):** Branch `main`, clean working tree after commits `1c858eb` and `dd015ba`.
+- **Runtime extensions (Verified):** PHP `8.6.1`, `ext-sodium=yes`, `ext-zip=yes`, `ext-pdo_mysql=yes`.
+- **Existing architecture (Verified):**
+  - `19` active modules (`Core [0]` … `Link [99]`).
+  - `App\Filament\Support\ModuleFilamentPluginDiscovery` auto-discovers `Modules\System\Filament\SystemFilamentPlugin`.
+  - `App\Enums\RoleName::SuperAdmin` (`super-admin`) vs `RoleName::Admin` (`admin`) lets us restrict `SystemUpdaterPage` exclusively to `super-admin` via `canAccess(): bool` while letting both `super-admin` and `admin` view `SystemHealthPage`.
+  - `Modules\Moderation\Contracts\UrlSafetyChecker` is already available for SSRF validation on release URLs (zero duplicate SSRF code).
+  - `modules/Link/config/config.php` needs `'install'` added to `reserved_slugs`.
+  - `.env.example` already has `# UPDATE_PUBLIC_KEY=`; we will add `# UPDATE_CHANNEL_URL=` and `# UPDATE_ALLOWED_HOSTS=`.
+- **Working-tree state (Verified):** Branch `main`, clean working tree after commits `cc91da9` and `2a8a326`.
 
 ---
 
 ## 3. Scope
 
 ### In scope
-1. **Core / Link / Host Incremental Updates:**
-   - `modules/Core`: add `Feature::Blog`, `Feature::HelpCenter`, `Feature::Advertisements`.
-   - `modules/Link/config/config.php`: reserve `'blog'`, `'help'`, `'pages'`, `'locale'`, `'theme-scheme'`.
-   - `bootstrap/app.php`: append `Modules\Localization\Http\Middleware\ApplyActiveLocale` to `web` middleware stack.
-   - `resources/views/welcome.blade.php`: integrate public nav links (Pricing, Blog, Help Center), dynamic Language Switcher, Light/Dark/Default scheme switcher, Theme CSS variables & sanitized header/footer snippets, Ad Slots (`home_top`, `home_bottom`), and dynamic published footer Custom Pages.
-2. **`modules/Localization` (`priority: 1`):**
-   - Migration `2027_01_01_100100_create_localization_tables.php` (`languages`, `translations`).
-   - DTO `LanguageData` (plain-array Redis-safe), Contract `TranslationManager`, Service `CachedTranslationManager` (plain-array Redis cache + immediate invalidation), helper `t_ui(string $key, ?string $default = null)`, Middleware `ApplyActiveLocale`, Controller `LocaleSwitchController` (`GET /locale/{code}`), Seeder `LocalizationSeeder` (`en` + `bn`), Blade partial `localization::partials.switcher`.
-   - Filament 5 `LocalizationFilamentPlugin`: `LanguageResource` (`/admin/languages`) & `TranslationResource` (`/admin/translations` with JSON import/export).
-3. **`modules/Appearance` (`priority: 2`):**
-   - Migration `2027_01_01_100200_create_appearance_tables.php` (`themes`, `ad_slots`).
-   - Enums `ColorScheme` (`default`, `light`, `dark`), `AdPlacement` (`home_top`, `home_bottom`, `splash_banner`, `bio_footer`, `blog_sidebar`).
-   - DTOs `ThemeData`, `AdSlotData` (plain-array Redis-safe), Contract `ThemeResolver`, Services `ThemeCssSanitizer` (blocks `</style>`, `@import`, `javascript:`, `expression(`, `<?php`, Blade tags), `SafeHtmlSanitizer` (blocks `<script>`, `on*`, `<?php`, Blade tags), `CachedThemeResolver` (resolves child-theme inheritance merging parent tokens + child overrides; hides ads for paid users via `EntitlementChecker` when `hide_for_paid_plans = true`).
-   - Controller `SchemeSwitchController` (`GET /theme-scheme/{scheme}`), Seeder `AppearanceSeeder` (3 schemes + child theme + 5 ad placements), Blade partials (`appearance::partials.head-theme`, `appearance::partials.scheme-switcher`, `appearance::partials.ad-slot`).
-   - Filament 5 `AppearanceFilamentPlugin`: `ThemeResource` (`/admin/themes` — Safe Template Editor + Clone Child Theme + Activate Theme) and `AdSlotResource` (`/admin/ad-slots`).
-4. **`modules/Cms` (`priority: 3`):**
-   - Migration `2027_01_01_100000_create_cms_tables.php` (`cms_blog_categories`, `cms_blog_posts`, `cms_pages`, `cms_help_categories`, `cms_help_articles`).
-   - Enum `ContentStatus` (`draft`, `published`), Service `SafeMarkdownRenderer` (`Str::markdown` with `html_input => 'strip'`, `allow_unsafe_links => false`).
-   - Public Controllers & Blade Views:
-     - `BlogController`: `GET /blog`, `GET /blog/category/{slug}`, `GET /blog/{slug}`
-     - `HelpCenterController`: `GET /help` (search `?q=`), `GET /help/{slug}`, `POST /help/{slug}/feedback` (rate-limited)
-     - `CustomPageController`: `GET /pages/{slug}`
-   - Seeder `CmsDefaultSeeder` (sample launch blog post, Terms & Privacy custom pages, Help Center category + 3 FAQ articles).
-   - Filament 5 `CmsFilamentPlugin`: `BlogCategoryResource`, `BlogPostResource`, `CustomPageResource`, `HelpCategoryResource`, `HelpArticleResource`.
-5. **Tests & Living Documentation:**
-   - Feature tests for `Cms` (Blog, Custom Pages, Help Center search/feedback, XSS stripping, feature flags), `Localization` (CRUD languages, auto-menu rendering, locale switch, JSON import/export, cache invalidation), `Appearance` (3 schemes, child-theme token inheritance, CSS/HTML sanitizer blocking RCE/XSS, ad-slot paid-plan hiding), `Phase6AdminResourcesTest`, and expand `tests/Arch/ArchitectureTest.php` to **19 modules**.
-   - Docs: `docs/modules/{cms,localization,appearance}.md`, update `docs/modules/core.md`, `docs/README.md`, `docs/architecture/modules.md`, `docs/roadmap.md`, `docs/progress-log.md`, `CHANGELOG.md`, `walkthrough.md`.
+1. **`modules/System` (`priority: 1`, 20th module):**
+   - Migration `2027_01_01_110000_create_system_update_logs_table.php` (`system_update_logs`).
+   - Enum `UpdateStatus` (`checking`, `backing_up`, `applying`, `completed`, `rolled_back`, `failed`).
+   - DTOs `ReleaseManifestData`, `RequirementCheckData`, `HealthCheckData`.
+   - Contracts `ReleaseVerifier`, `ArchiveExtractor`, `EnvironmentWriter`.
+   - Services:
+     - `InstallerState`: checks `storage/app/installed.lock` AND whether any `super-admin` user exists in DB; writes lockfile atomically (`LOCK_EX`).
+     - `SystemRequirementsChecker`: PHP >= 8.6, extensions (`pdo_mysql`, `mbstring`, `openssl`, `gd`, `sodium`, `zip`, `intl`), writable `storage/` & `bootstrap/cache/`, live DB & Redis probes.
+     - `SafeEnvWriter`: validates key regex `^[A-Z0-9_]+$`, strips `\r`, `\n`, `\0`, rejects symlinked `.env`, escapes/quotes values, creates `.env.bak`, writes atomically via temp file + `rename()`.
+     - `Ed25519ReleaseVerifier`:
+       - Canonical signed payload: `"jph-release-v1\n{$version}\n{$sha256Lower}\n{$minPhp}"` verified with `sodium_crypto_sign_verify_detached($sigBytes, $canonical, $pubKeyBytes)` (fail-closed if `UPDATE_PUBLIC_KEY` unset or invalid).
+       - Enforces `version_compare($manifest->version, $currentVersion, '>')` (anti-downgrade / anti-replay), `version_compare(PHP_VERSION, $manifest->minPhp, '>=')`, `https://`, pinned `UPDATE_ALLOWED_HOSTS`, `UrlSafetyChecker`, and `Http::withoutRedirecting()` (blocks redirect-based SSRF).
+     - `SafeZipArchiveExtractor`: enforces max archive size (`50MB`), max entry count (`5,000`), max uncompressed size (`200MB`); rejects `..`, absolute paths, null bytes, ZIP symlinks (`(externalAttributes >> 16) & 0170000 === 0120000`), and protected paths (`.env`, `.git`, `storage/`, `bootstrap/cache/`).
+     - `SystemBackupService`: creates pre-update ZIP snapshot of target files inside `storage/app/system-backups/` and restores cleanly on rollback; accepts injectable `$targetRoot` (default `base_path()`) for safe isolated testing.
+     - `SystemHealthAuditor`: checks PHP version, extensions, DB & Redis latency, `APP_DEBUG`, `installed.lock`, `UPDATE_PUBLIC_KEY`, storage writability, and 20-module inventory.
+   - Actions:
+     - `RunWebInstallAction`: acquires `Cache::lock('system:install:lock', 120)`, validates admin password (`>=12` chars), optionally updates `.env`, runs `migrate --force`, seeds default seeders (`Roles`, `Core`, `Domain`, `Billing`, `Localization`, `Appearance`, `Cms`), creates `super-admin`, writes `installed.lock`.
+     - `CheckForUpdatesAction`: fetches & validates signed manifest (`Http::withoutRedirecting()`) against `UPDATE_CHANNEL_URL`.
+     - `ApplySignedUpdateAction`: enforces `RoleName::SuperAdmin` (`AuthorizationException` for `admin` & `user`), acquires `Cache::lock('system:update:lock', 600)`, downloads archive (`withoutRedirecting`), verifies SHA-256 + Ed25519 signature, creates pre-update backup ZIP, extracts to staging dir, overlays `$targetRoot`, runs `migrate --force` (unless skipped in isolated dry-root tests), clears caches; on ANY failure, automatically restores pre-update backup ZIP and marks log `UpdateStatus::RolledBack` with error details.
+   - Middleware `EnsureNotInstalled` → returns `404` on `/install*` once installed.
+   - Web Installer UI: `GET /install`, `POST /install/test-connection`, `POST /install/complete` (`SystemController` + responsive Blade wizard).
+   - CLI Artisan Commands:
+     - `php artisan system:sign-release <zipPath> --version=X.Y.Z --download-url=https://... --private-key-file=... [--min-php=8.6.0]`
+     - `php artisan system:install-lock`
+   - Filament 5 `SystemFilamentPlugin`:
+     - `SystemHealthPage` (`/admin/system-health` — `super-admin` & `admin`).
+     - `SystemUpdaterPage` (`/admin/system-updater` — `super-admin` ONLY via `canAccess()`).
+2. **Incremental Host / Link / Env Updates:**
+   - `modules/Link/config/config.php`: reserve `'install'`.
+   - `.env.example`: document `UPDATE_CHANNEL_URL`, `UPDATE_ALLOWED_HOSTS`, `UPDATE_PUBLIC_KEY`.
+   - `modules_statuses.json`: enable `System`.
+3. **Tests & Living Documentation:**
+   - `modules/System/tests/Feature/WebInstallerTest.php` (`SafeEnvWriter` newline-injection & symlink rejection, requirements check, fresh install flow + permanent `404` lockout).
+   - `modules/System/tests/Feature/SignedUpdaterTest.php` (real `sodium_crypto_sign_keypair()` signing, valid signed update succeeds on isolated temp root, tampered ZIP rejected, wrong signature rejected, downgrade version rejected, missing `UPDATE_PUBLIC_KEY` fail-closed, Zip-Slip `../evil.php` rejected, non-super-admin `403`, simulated failure triggers automatic backup restoration + `rolled_back` status).
+   - `tests/Feature/Admin/Phase7AdminResourcesTest.php` (`/admin/system-health` 200 for super-admin & admin, 403 for user; `/admin/system-updater` 200 for super-admin, 403 for admin & user!).
+   - Expand `tests/Arch/ArchitectureTest.php` to all **20 modules**.
+   - Complete **`docs/setup/deployment.md`** (JoypurHost Custom Web Panel Nginx + Caddy on-demand TLS, PHP 8.6-FPM, MariaDB, Redis, Supervisor, Cron, Ed25519 release signing, backup/restore drill, rollback runbook).
+   - Create **`docs/setup/security-audit.md`** & **`docs/modules/system.md`**; update `docs/README.md`, `docs/architecture/modules.md`, `docs/roadmap.md` (all 8 phases & all 26 features `Verified`!), `docs/progress-log.md`, `CHANGELOG.md`, `walkthrough.md`.
 
 ### Out of scope
-- Phase 7 features (Web Installer, Ed25519-Signed 1-Click Updater with Backup/Rollback, Production Deployment Runbook).
-- Raw PHP / Blade file editing from the web UI (explicitly prohibited by ADR-0005).
+- Running live deployments or remote Git pushes without separate authorization.
+- Third-party resale license server (excluded per ADR-0005).
 
 ---
 
@@ -63,84 +77,57 @@
 
 | Step | File/module | Proposed change | Reason | Risk |
 |---|---|---|---|---|
-| 1 | `modules/Core`, `modules/Link`, `bootstrap/app.php` | Add `Blog`, `HelpCenter`, `Advertisements` feature flags; reserve 5 slugs; register `ApplyActiveLocale` web middleware | Global toggles, slug collision defense, automatic locale application | Low |
-| 2 | `modules/Localization` (`priority: 1`) | Scaffold module, `languages` & `translations` tables, Redis-cached `TranslationManager`, `ApplyActiveLocale`, `/locale/{code}`, `LocalizationSeeder`, Filament resources | DB-backed Easy Translation & automatic language switcher | Low |
-| 3 | `modules/Appearance` (`priority: 2`) | Scaffold module, `themes` & `ad_slots` tables, `ThemeCssSanitizer` & `SafeHtmlSanitizer`, child-theme token resolver, `/theme-scheme/{scheme}`, `AppearanceSeeder`, Filament Safe Template Editor & Ad Slots | 3 color schemes, child themes, safe template editing (ADR-0005), monetization ads | Medium (sanitization must block XSS/RCE completely) |
-| 4 | `modules/Cms` (`priority: 3`) | Scaffold module, 5 CMS tables, `SafeMarkdownRenderer`, `/blog`, `/help`, `/pages/{slug}` views, `CmsDefaultSeeder`, 5 Filament resources | Built-in Blog, Custom Pages, and searchable Help Center | Low |
-| 5 | `resources/views/welcome.blade.php`, `database/seeders/DatabaseSeeder.php` | Wire public nav, language/scheme switchers, theme head tokens, ad slots, footer pages, and Phase 6 seeders | Unified public UX without host-to-module model coupling | Low |
-| 6 | `modules/*/tests/Feature/*`, `tests/Feature/Admin/Phase6AdminResourcesTest.php`, `tests/Arch/ArchitectureTest.php` | Add Phase 6 feature/security tests and expand Arch tests to 19 modules | Independent verification of CMS, translations, themes, sanitizers, and boundaries | Low |
-| 7 | `docs/*`, `CHANGELOG.md` | Document `Cms`, `Localization`, `Appearance` and update living docs | Maintain living documentation per `AGENTS.md` | Low |
+| 1 | `modules/Link/config/config.php`, `.env.example` | Reserve `'install'` slug; document `UPDATE_*` env vars | Prevent slug shadowing & document updater config | Low |
+| 2 | `modules/System/` (scaffold, migration, enums, DTOs, contracts, model) | Create `system_update_logs`, `UpdateStatus`, DTOs, contracts | Clean 20th module foundation | Low |
+| 3 | `modules/System/` (Installer: `InstallerState`, `SystemRequirementsChecker`, `SafeEnvWriter`, `RunWebInstallAction`, `EnsureNotInstalled`, `/install` wizard) | Hardened web installer with atomic `.env` writer & permanent lockout | Zero-manual-SQL deployment without re-install exposure | High (atomic lock & env escaping) |
+| 4 | `modules/System/` (Updater: `Ed25519ReleaseVerifier`, `SafeZipArchiveExtractor`, `SystemBackupService`, `ApplySignedUpdateAction`, `CheckForUpdatesAction`, CLI signer) | ADR-0005 Ed25519 signed updater with anti-downgrade, Zip-Slip/Bomb guards, backup & rollback | Secure internal 1-click updates | High (crypto & archive extraction) |
+| 5 | `modules/System/` (Filament `SystemFilamentPlugin`, `SystemHealthPage`, `SystemUpdaterPage`, `SystemHealthAuditor`) | Admin health audit & super-admin-only updater panel | Operational control & visibility | Medium (strict super-admin gate) |
+| 6 | `modules/System/tests/Feature/*`, `tests/Feature/Admin/Phase7AdminResourcesTest.php`, `tests/Arch/ArchitectureTest.php` | Comprehensive installer, Ed25519 crypto, Zip-Slip, rollback, RBAC & 20-module Arch tests | Independent proof of security & recovery | Low |
+| 7 | `docs/setup/{deployment,security-audit}.md`, `docs/modules/system.md`, `docs/{README,architecture/modules,roadmap,progress-log}.md`, `CHANGELOG.md` | Full JoypurHost production runbook, security audit & final 26-feature docs | Enterprise-level living documentation | Low |
 
 ---
 
 ## 5. Design and Compatibility
-- **Design choice and rationale:**
-  - **ADR-0005 Safe Template Editor:** Child themes store structured CSS custom properties (`tokens` JSON) + sanitized CSS + sanitized header/footer snippets — giving full visual branding control and update-safe customization with zero RCE risk.
-  - **Plain-Array Redis Caching:** `CachedTranslationManager` and `CachedThemeResolver` serialize DTOs as plain arrays (`toArray()`/`fromArray()`), staying 100% compatible with Laravel 13's `allowed_classes => false` Redis unserialize hardening.
-  - **Shared Public Partials (`@includeIf`):** `welcome.blade.php` stays thin and resolves contracts (`TranslationManager`, `ThemeResolver`) cleanly without touching any module Eloquent models.
-- **API/interface compatibility:** Zero breaking changes to Phases 0–5 routes, APIs, tests, or modules.
+- **Canonical Ed25519 Signature Binding:** Signing `"jph-release-v1\n{$version}\n{$sha256Lower}\n{$minPhp}"` binds archive contents, semantic version, and minimum PHP version cryptographically in a single 64-byte detached Ed25519 signature.
+- **Zero-Mutation Testability:** `ApplySignedUpdateAction` and `SystemBackupService` accept an optional `$targetRoot` (defaulting to `base_path()`), allowing full end-to-end extraction, backup, overlay, and automatic rollback tests inside `sys_get_temp_dir()` without touching repository files.
+- **Honest File vs DB Rollback:** File rollback from pre-update backup ZIP is deterministic and automatic; production database rollback for destructive/data-mutating migrations relies on the mandatory pre-update MariaDB snapshot documented in `docs/setup/deployment.md`.
 
 ---
 
 ## 6. Security and Data Integrity
-- **XSS & RCE Defense:**
-  - `SafeMarkdownRenderer` strips raw HTML and disallows `javascript:` / `data:` links in Blog posts, Custom Pages, and Help articles.
-  - `ThemeCssSanitizer` strips `</style>`, `@import`, `expression(`, `javascript:`, `<?php`, `{{`, `{!!`, `@php` and validates hex colors.
-  - `SafeHtmlSanitizer` strips `<script>`, `<iframe>`, `<object>`, `<embed>`, `<form>`, `on*=` event attributes, `javascript:` URLs, `<?php`, and Blade syntax.
-- **Access Control:** All Filament CMS, Language, Translation, Theme, and Ad Slot administration routes are restricted to `super-admin` and `admin`. Public Help Center feedback votes are rate-limited (`throttle:30,1`).
+- **Fail-Closed Updater:** Disabled unless `UPDATE_PUBLIC_KEY` (valid 32-byte Ed25519 key) and `UPDATE_CHANNEL_URL` (`https://`) are configured.
+- **SSRF & Redirect Defense:** Both manifest fetch and ZIP download use `Http::withoutRedirecting()`, `https://` enforcement, `UPDATE_ALLOWED_HOSTS` allowlist, and `Moderation\Contracts\UrlSafetyChecker`.
+- **RBAC:** `SystemUpdaterPage` and `ApplySignedUpdateAction` require `RoleName::SuperAdmin` exclusively (`admin` and `user` receive `403`).
+- **Installer Lockout:** Dual check (`storage/app/installed.lock` OR existing `super-admin` user) guarantees `/install` returns `404` on any provisioned instance.
 
 ---
 
-## 7. Database and Operations
-- **Migration/backfill:** 3 additive migrations (`2027_01_01_100000_create_cms_tables`, `2027_01_01_100100_create_localization_tables`, `2027_01_01_100200_create_appearance_tables`). Zero destructive schema changes.
-- **Deployment order:** `composer dump-autoload`, `php artisan migrate`, seed idempotent Phase 6 seeders (`LocalizationSeeder`, `AppearanceSeeder`, `CmsDefaultSeeder`), `npm run build`, clear caches.
-- **Production impact:** Local development only (`D:\url-shortener`).
-
----
-
-## 8. Implementation Sequence
-1. Update `Core` (`Feature` enum), `Link` (`reserved_slugs`), and scaffold `Localization`, `Appearance`, `Cms`.
-2. Implement `modules/Localization` (`priority: 1`) + register `ApplyActiveLocale` in `bootstrap/app.php`.
-3. Implement `modules/Appearance` (`priority: 2`) — themes, child-theme inheritance, sanitizers, scheme switcher, ad slots, Filament Safe Template Editor.
-4. Implement `modules/Cms` (`priority: 3`) — Blog, Custom Pages, Help Center, safe markdown renderer, Filament resources.
-5. Integrate partials into `welcome.blade.php` and seeders into `DatabaseSeeder.php`.
-6. Dump autoload & verify **19 modules** via `php artisan module:list`.
-7. Write Phase 6 tests + `Phase6AdminResourcesTest` + 19-module `ArchitectureTest`.
-8. Run full verification suite (`migrate:fresh --seed`, Pint, Larastan Level 7, Vite build, full Pest suite) + live browser E2E on `http://url-shortener.test` (`/`, `/blog`, `/help`, `/pages/privacy-policy`, language & dark/light scheme switching).
-9. Update living docs (`docs/*`, `CHANGELOG.md`, `walkthrough.md`) and create local Conventional Commits.
-
----
-
-## 9. Verification Plan
+## 7. Verification Plan
 
 | Check | Command/procedure | Expected evidence | Required? |
 |---|---|---|---|
-| Module discovery | `composer dump-autoload; php artisan module:list` | **19 modules enabled** (`Localization [1]`, `Appearance [2]`, `Cms [3]`, `Link [99]`) | Yes |
-| Migrations & seeders | `php artisan migrate:fresh --seed --no-interaction` | 28 migrations + 8 seeders pass on MariaDB 12.3.2 | Yes |
+| Module discovery | `composer dump-autoload; php artisan module:list` | **20 modules enabled** (`System [1]` … `Link [99]`) | Yes |
+| Migrations & seeders | `php artisan migrate:fresh --seed --no-interaction` | 29 migrations + 8 seeders pass on MariaDB 12.3.2 | Yes |
 | Code style | `vendor\bin\pint --test` | Passed (`0` violations) | Yes |
-| Static analysis | `vendor\bin\phpstan analyse --memory-limit=1G` | Passed at **Level 7** (`0` errors across `app/` & 19 modules) | Yes |
-| Automated tests | `php artisan test` | All 121 existing + all new Phase 6 & 19-module Arch tests pass | Yes |
+| Static analysis | `vendor\bin\phpstan analyse --memory-limit=1G` | Passed at **Level 7** (`0` errors across `app/` & 20 modules) | Yes |
+| Automated tests | `php artisan test` | All 129 existing + all new Phase 7 & 20-module Arch tests pass | Yes |
 | Frontend build | `npm run build` | Clean Vite Plus bundle | Yes |
-| Live browser E2E | Browser subagent on `http://url-shortener.test` (`/`, `/blog`, `/help`, `/pages/privacy-policy`) | All HTTP 200, live language & theme switchers functional, 0 console/asset errors | Yes |
+| Live browser E2E | Browser subagent on `http://url-shortener.test` (`/install` returns `404` locked, `/up` `200`, `/` `200`) | Locked installer `404`, healthy app `200`, 0 console errors | Yes |
 
 ---
 
-## 10. Acceptance Criteria
-- [ ] All 3 new modules (`Localization`, `Appearance`, `Cms`) are enabled (`19` total) and pass 19-module `ArchitectureTest` with zero cross-module model imports.
-- [ ] Blog (`/blog`, `/blog/category/{slug}`, `/blog/{slug}`), Custom Pages (`/pages/{slug}`), and searchable Help Center (`/help`, `/help/{slug}`, feedback vote) render safely with stripped XSS.
-- [ ] Easy Translation DB Manager allows creating/editing/deleting languages and translations, importing/exporting JSON, and dynamically displays active languages in the public switcher menu.
-- [ ] Appearance supports 3 schemes (`default`, `light`, `dark`), child-theme token inheritance, ADR-0005 safe CSS/HTML sanitization (blocks `<script>`, `</style>`, `<?php`, Blade tags), and ad slots (respecting `hide_for_paid_plans`).
-- [ ] All Filament 5 Phase 6 admin resources return `200` for `super-admin` and `403` for regular users.
-- [ ] Pint (`0` violations), Larastan Level 7 (`0` errors), full Pest suite (100% pass), Vite build, live browser E2E, and living docs updates all pass.
+## 8. Acceptance Criteria
+- [ ] All **20 modules** are enabled (`modules/System [1]` included) and pass 20-module `ArchitectureTest` with zero cross-module model imports.
+- [ ] Web Installer `/install` checks requirements, prevents `.env` newline injection & symlinks, runs migrations/seeders/super-admin creation, and permanently locks `/install` (`404`) via `installed.lock` + DB super-admin check.
+- [ ] 1-Click Updater verifies Ed25519 signature over canonical release payload + SHA-256 + anti-downgrade version + no-redirect SSRF guard, blocks Zip-Slip/symlinks/Zip-Bombs/protected files, restricts execution to `super-admin` only, and automatically rolls back from backup ZIP on failure.
+- [ ] `php artisan system:sign-release` and `php artisan system:install-lock` execute cleanly.
+- [ ] Filament `/admin/system-health` (`super-admin` & `admin` = `200`, `user` = `403`) and `/admin/system-updater` (`super-admin` = `200`, `admin` & `user` = `403`) enforce exact RBAC.
+- [ ] Complete `docs/setup/deployment.md`, `docs/setup/security-audit.md`, `docs/modules/system.md`, and updated `docs/roadmap.md` (all 8 phases & 26 features `Verified`) are committed.
+- [ ] Pint (`0` violations), Larastan Level 7 (`0` errors), full Pest suite (100% pass), Vite build, and live browser E2E all pass.
 
 ---
 
-## 11. Risks, Blockers, and Open Questions
-- None — all requirements align cleanly with ADR-0005 and the existing modular monolith architecture.
-
----
-
-## 12. Approval
+## 9. Approval
 - **Plan status:** Approved
-- **Approved scope:** Phase 6 — `modules/Localization`, `modules/Appearance`, `modules/Cms`, public landing page integration, 19-module Arch tests, and Living Documentation.
-- **Approval evidence:** Explicitly approved by user (Sizar Babu) on 2027-01-01.
+- **Approved scope:** Phase 7 — `modules/System` (Web Installer, Ed25519-Signed 1-Click Updater, System Health), 20-module Arch tests, Security Audit & Complete Production Deployment Guide.
+- **Approval evidence:** Explicitly approved by user (Sizar Babu) on 2027-01-01 with EGM plugin audit requested.

@@ -2,7 +2,7 @@
 
 All modules reside under `modules/<StudlyName>/` with root PSR-4 namespace `Modules\<StudlyName>\`. Module `composer.json` files are automatically merged by `wikimedia/composer-merge-plugin`.
 
-## Active Modules (19)
+## Active Modules (20)
 
 | Module | Status | Owned Tables | Public Contracts | Filament Plugin |
 |---|---|---|---|---|
@@ -25,12 +25,9 @@ All modules reside under `modules/<StudlyName>/` with root PSR-4 namespace `Modu
 | **Localization** | Active (Phase 6) | `languages`, `translations` | `TranslationManager` | `Modules\Localization\Filament\LocalizationFilamentPlugin` |
 | **Appearance** | Active (Phase 6) | `themes`, `ad_slots` | `ThemeResolver` | `Modules\Appearance\Filament\AppearanceFilamentPlugin` |
 | **Cms** | Active (Phase 6) | `cms_blog_categories`, `cms_blog_posts`, `cms_pages`, `cms_help_categories`, `cms_help_articles` | — (`SafeMarkdownRenderer`) | `Modules\Cms\Filament\CmsFilamentPlugin` |
+| **System** | Active (Phase 7) | `system_update_logs` | `ReleaseVerifier`, `ArchiveExtractor`, `EnvironmentWriter` | `Modules\System\Filament\SystemFilamentPlugin` |
 
-## Planned Modules (Phase 7)
-
-| Module | Phase | Primary Responsibilities |
-|---|---|---|
-| **System** | 7 | Hardened Web Installer, Ed25519-signed 1-Click Updater with pre-update backup and automatic rollback |
+> **All 20 planned modules are now implemented, active, and enforced by `tests/Arch/ArchitectureTest.php`.**
 
 ## Filament Auto-Discovery Convention
 
