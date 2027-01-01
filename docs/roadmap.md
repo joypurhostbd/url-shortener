@@ -1,6 +1,6 @@
 # Roadmap & Feature Matrix
 
-> **Last updated:** 2027-01-01 · **Current Phase:** Phase 3 Verified (Next: Phase 4 SaaS Billing)
+> **Last updated:** 2027-01-01 · **Current Phase:** Phase 4 Verified (Next: Phase 5 Developer API, Integrations, AI Copilot & Social Logins)
 
 ## Delivery Phases
 
@@ -10,7 +10,7 @@
 | **Phase 1** | Core Link Shortener, redirect engine, password/expiry, system domains, anonymous shortening & last-10 history, URL validation/blacklist, Captcha, Private Service mode | **Verified** |
 | **Phase 2** | Click analytics ingestion (queued), GeoIP/Device parsing, daily rollups & charts, Advanced QR Generator, Bio Profile / Link in Bio | **Verified** |
 | **Phase 3** | Workspaces & Teams, Custom Domains (DNS verification), Campaigns & Link Rotator, Geo/Device Targeting, Custom Params & UTMs, Splash & Overlay & Media Pages, Pixel Tracking | **Verified** |
-| **Phase 4** | SaaS Plans, feature/quota enforcement, Invoices, PayPal, bKash (tokenized), Bank Transfer (manual approval), verified idempotent webhooks | Planned |
+| **Phase 4** | SaaS Plans, feature/quota enforcement, Invoices, PayPal, bKash (tokenized), Bank Transfer (manual approval), verified idempotent webhooks | **Verified** |
 | **Phase 5** | Developer REST API v1 + OpenAPI docs, Slack slash commands, Zapier REST hooks, outgoing webhooks, WordPress plugin, AI Copilot (metered credits), Social Logins | Planned |
 | **Phase 6** | Full-featured Blog, Custom Pages, Dedicated Help Center, Easy Translation (DB language manager), 3-scheme Themes + Child Themes + Safe Template Editor, Ads | Planned |
 | **Phase 7** | Hardened Web Installer, Signed 1-Click Updater with Backup/Rollback (JoypurHost internal release channel), load testing, security audit, full production docs | Planned |
@@ -26,7 +26,7 @@ Status legend: `Planned` · `In Progress` · `Done` · `Verified`
 | 1 | AI Copilot (OpenAI / Gemini / Claude, credits & rate limits) | `AiCopilot`, `Billing` | 5 | Planned |
 | 2 | Bio Profile / Link in Bio Generator | `BioPage`, `Analytics` | 2 | Verified |
 | 3 | Advanced QR Generator (types, colors, logo, shapes, scan stats) | `QrCode`, `Analytics` | 2 | Verified |
-| 4 | SaaS Billing (PayPal, bKash, Bank Transfer) | `Billing` | 4 | Planned |
+| 4 | SaaS Billing (PayPal, bKash, Bank Transfer) | `Billing` | 4 | Verified |
 | 5 | Team Feature (workspaces, invites, roles) | `Team`, `Core` | 3 | Verified |
 | 6 | Custom Domains (user + admin domain pools, DNS verify) | `Domain` | 1, 3 | Verified |
 | 7 | Campaigns & Link Rotator | `Campaign`, `Link` | 3 | Verified |

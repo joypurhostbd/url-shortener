@@ -2,11 +2,11 @@
 
 All modules reside under `modules/<StudlyName>/` with root PSR-4 namespace `Modules\<StudlyName>\`. Module `composer.json` files are automatically merged by `wikimedia/composer-merge-plugin`.
 
-## Active Modules (11)
+## Active Modules (12)
 
 | Module | Status | Owned Tables | Public Contracts | Filament Plugin |
 |---|---|---|---|---|
-| **Core** | Active (Phase 0, 3) | `settings` | `SettingsRepository`, `FeatureManager` | `Modules\Core\Filament\CoreFilamentPlugin` |
+| **Core** | Active (Phase 0, 3, 4) | `settings` | `SettingsRepository`, `FeatureManager` | `Modules\Core\Filament\CoreFilamentPlugin` |
 | **Domain** | Active (Phase 1, 3) | `domains` | `DomainResolver`, `DnsVerifier` | `Modules\Domain\Filament\DomainFilamentPlugin` |
 | **Moderation** | Active (Phase 1) | `blacklist_rules` | `UrlSafetyChecker`, `CaptchaVerifier` | `Modules\Moderation\Filament\ModerationFilamentPlugin` |
 | **Link** | Active (Phase 1, 3) | `links`, `link_targeting_rules`, `link_pixels` | `SlugGenerator`, `LinkRepository` | `Modules\Link\Filament\LinkFilamentPlugin` |
@@ -17,12 +17,12 @@ All modules reside under `modules/<StudlyName>/` with root PSR-4 namespace `Modu
 | **Pixel** | Active (Phase 3) | `pixels` | `PixelResolver` | `Modules\Pixel\Filament\PixelFilamentPlugin` |
 | **Splash** | Active (Phase 3) | `splash_pages` | `SplashResolver`, `MediaPageDetector` | `Modules\Splash\Filament\SplashFilamentPlugin` |
 | **Campaign** | Active (Phase 3) | `campaigns`, `campaign_links` | — (Actions & Policy) | `Modules\Campaign\Filament\CampaignFilamentPlugin` |
+| **Billing** | Active (Phase 4) | `plans`, `subscriptions`, `invoices`, `payment_transactions`, `billing_webhook_events` | `EntitlementChecker`, `PaymentGateway` | `Modules\Billing\Filament\BillingFilamentPlugin` |
 
-## Planned Modules (Phases 4–7)
+## Planned Modules (Phases 5–7)
 
 | Module | Phase | Primary Responsibilities |
 |---|---|---|
-| **Billing** | 4 | Plans, quota/feature enforcement, subscriptions, invoices, PayPal, bKash (tokenized), Bank Transfer (manual approval) |
 | **Developer** | 5 | Sanctum API key management, versioned REST API v1, per-plan rate limits, OpenAPI documentation |
 | **Integration** | 5 | Slack slash commands, Zapier REST hooks, outgoing webhooks, WordPress companion plugin (`integrations/wordpress/`) |
 | **AiCopilot** | 5 | `laravel/ai` integration (OpenAI/Gemini/Anthropic), slug/bio/insight generation, monthly credit ledger & rate limits |

@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Phase 4 (SaaS Billing, Quotas, Invoices & Payment Gateways)
+- Extended `modules/Core` with `Feature::SaasBilling`; exempted `webhooks/billing/*` from CSRF in `bootstrap/app.php`; reserved `billing`, `pricing`, `invoices`, `webhooks` slugs in `modules/Link`.
+- Created `modules/Billing` (`priority: 1`):
+  - 5 tables (`plans`, `subscriptions`, `invoices`, `payment_transactions`, `billing_webhook_events`) with integer minor-unit `MoneyData` and exact basis-point tax math (zero float arithmetic).
+  - `EntitlementChecker` (`PlanEntitlementChecker`) enforcing quotas and per-plan features across `Link`, `QrCode`, `BioPage`, `Domain`, `Campaign`, `Pixel`, `Splash`, and `Team` without cross-module Eloquent model imports.
+  - Pluggable `PaymentGateway` strategy (`PaymentGatewayManager`): **PayPal REST v2** (Orders create/capture + fail-closed `verify-webhook-signature`), **bKash Tokenized Checkout** (grant/create/execute + fail-closed HMAC-SHA256 `X-Bkash-Signature`), and **Bank Transfer** (private receipt upload + Filament admin Approve/Reject with audit trail).
+  - Atomic idempotent payment state machine (`StartCheckoutAction`, `CompletePaymentAction`, `ApproveBankTransferAction`, `RejectBankTransferAction`, `CancelSubscriptionAction`, `ProcessWebhookAction`), sequential `InvoiceNumberGenerator`, and `BillingPlanSeeder` (Free / Pro / Business).
+  - Public `/pricing` page (accessible Monthly/Yearly toggle), authenticated `/billing` Livewire dashboard, printable HTML `/billing/invoices/{publicId}`, authorized `/billing/receipts/{publicId}`, and Filament 5 `BillingFilamentPlugin` (`/admin/plans`, `/admin/subscriptions`, `/admin/invoices`, `/admin/payment-transactions`, `/admin/billing-settings`).
+- Expanded `tests/Arch/ArchitectureTest.php` dynamically across all 12 active modules.
+
 ### Added — Phase 3 (Teams, Custom Domains, Campaigns & Rotator, Targeting, UTMs, Splash/Overlays & Pixels)
 - Extended `modules/Core` with Phase 3 feature toggles (`GeoTargeting`, `DeviceTargeting`, `CustomDomains`, `SplashPages`, `Pixels`).
 - Created `modules/Team`:

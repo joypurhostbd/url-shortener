@@ -32,6 +32,7 @@ Welcome to the engineering and operations documentation for **JoypurHost URL Sho
 - [Pixel Module](modules/pixel.md) — 16 validated tracking pixel providers and safe snippet rendering
 - [Splash Module](modules/splash.md) — Custom splash pages, 5 CTA overlays, and 6-platform auto-media embeds
 - [Campaign Module](modules/campaign.md) — Shareable `/c/{slug}` hubs, sequential/weighted `/r/{slug}` rotators, and aggregated analytics
+- [Billing Module](modules/billing.md) — SaaS plans, quota/feature entitlements, immutable invoices, PayPal, bKash Tokenized, Bank Transfer approvals, and idempotent webhooks
 
 ### Setup & Operations
 - [Local Development Guide](setup/local-development.md) — Herd, DBngin MariaDB/Redis, seeding, and testing

@@ -4,6 +4,33 @@ Chronological engineering log updated after every completed milestone.
 
 ---
 
+## 2027-01-01 — Phase 4: SaaS Billing, Quotas, Invoices & Payment Gateways (PayPal, bKash, Bank Transfer)
+
+- **Status:** Verified
+- **Approved scope:** Phase 4 per `implementation_plan.md` (`modules/Billing`, integer minor-unit money, plan quotas & feature entitlements across all 8 resource modules, PayPal REST v2, bKash Tokenized, Bank Transfer manual approval, immutable invoices, verified idempotent webhooks, `/pricing` & `/billing` UI, Filament 5 admin, 12-module Arch tests).
+- **Completed:**
+  - Extended **`modules/Core`** with `Feature::SaasBilling`, exempted `webhooks/billing/*` from CSRF in `bootstrap/app.php`, and reserved `billing`, `pricing`, `invoices`, `webhooks` slugs in `modules/Link/config/config.php`.
+  - Built **`modules/Billing`** (`priority: 1`):
+    - 5 normalized tables (`plans`, `subscriptions`, `invoices`, `payment_transactions`, `billing_webhook_events`) using `BIGINT UNSIGNED` minor-unit amounts and `MoneyData` (zero float arithmetic).
+    - `EntitlementChecker` (`PlanEntitlementChecker`) wired across `Link`, `QrCode`, `BioPage`, `Domain`, `Campaign`, `Pixel`, `Splash`, and `Team` creation Actions with zero cross-module model imports.
+    - Strategy-pattern `PaymentGateway` (`PaymentGatewayManager`) implementing `PayPalGateway` (Orders v2 + `verify-webhook-signature`), `BkashGateway` (Tokenized Checkout v1.2.0-beta + HMAC-SHA256 `X-Bkash-Signature`), and `BankTransferGateway` (private receipt upload + admin Approve/Reject with audit trail).
+    - Atomic transactional Actions (`StartCheckoutAction`, `CompletePaymentAction`, `ApproveBankTransferAction`, `RejectBankTransferAction`, `CancelSubscriptionAction`, `ProcessWebhookAction`) with `lockForUpdate()`, unique `idempotency_key`, sequential `InvoiceNumberGenerator` (`JPH-YYYY-NNNNNN`), and `DB::afterCommit()` events.
+    - `BillingPlanSeeder` (idempotent Free Starter / Pro Growth / Business Unlimited plans).
+    - Customer UI (`/pricing`, `/billing`, `/billing/invoices/{publicId}`, `/billing/receipts/{publicId}`) and Filament 5 `BillingFilamentPlugin` (`/admin/plans`, `/admin/subscriptions`, `/admin/invoices`, `/admin/payment-transactions`, `/admin/billing-settings` with encrypted secrets).
+  - Expanded `tests/Arch/ArchitectureTest.php` dynamically across all 12 active modules.
+  - Caught and fixed a live browser bug on `/pricing` where standalone public pages without Livewire scripts did not execute Alpine directives for the Monthly/Yearly toggle; replaced with a zero-dependency accessible toggle + Tailwind `hidden` classes and re-verified live.
+- **Verification evidence:**
+  - `php artisan module:list` → 12 modules enabled (`Core [0]`, `Analytics [1]`, `Billing [1]`, `Domain [1]`, `Team [1]`, `Moderation [2]`, `Pixel [2]`, `Splash [2]`, `BioPage [4]`, `Campaign [4]`, `QrCode [4]`, `Link [99]`).
+  - `php artisan migrate:fresh --seed` → 22 migrations + 5 seeders passed on MariaDB 12.3.2.
+  - `vendor/bin/pint --test` → Passed (0 violations).
+  - `vendor/bin/phpstan analyse --memory-limit=1G` → Passed at **Level 7** (0 errors across `app/` and all 12 modules).
+  - `php artisan test` → **110/110 tests passed** (896 assertions).
+  - `npm run build` → Vite Plus production bundle built cleanly.
+  - Live browser E2E on `http://url-shortener.test/pricing` → HTTP 200, all 3 seeded plans rendered, Monthly ↔ Yearly toggle verified interactively (prices & CTA `cycle=` params switch cleanly), 0 console/network errors.
+- **Next step:** Prepare Phase 5 implementation plan (Developer REST API v1 + OpenAPI docs, Slack slash commands, Zapier REST hooks, outgoing webhooks, WordPress companion plugin, AI Copilot with metered monthly credits, and Social Logins) and request approval.
+
+---
+
 ## 2027-01-01 — Phase 3: Teams, Custom Domains, Campaigns & Rotator, Targeting, UTMs, Splash/Overlays & Pixels
 
 - **Status:** Verified

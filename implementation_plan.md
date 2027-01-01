@@ -1,216 +1,170 @@
-# Implementation Plan: Phase 3 — Teams, Custom Domains, Campaigns, Targeting, Splash & Pixels
-
-> **Status:** Approved · **Date:** 2027-01-01 · **Phase:** 3 of 7 · **Repo root:** `D:\url-shortener`
-
----
+# Implementation Plan: Phase 4 — SaaS Billing, Quotas, Invoices & Payment Gateways (PayPal, bKash Tokenized, Bank Transfer)
 
 ## 1. Objective
-
-- **User request:** Implement Phase 3 of the JoypurHost URL Shortener SaaS — **Teams & Workspaces**, **User Custom Domains (DNS verification)**, **Campaigns & Link Rotator**, **Geo (Country/State) & Device Targeting**, **Custom Parameters & UTM Builder**, **Splash Pages, CTA Overlays & Media Auto-Pages**, and **Pixel Tracking (15+ providers)** — incrementally extending Phases 0–2 with zero duplicate code, strict Modular Monolith boundaries, SOLID principles, and 100% backward compatibility.
-- **Current behavior (Phases 0–2 Verified):** 7 active modules (`Core`, `Analytics`, `Domain`, `Moderation`, `BioPage`, `QrCode`, `Link`) with 86/86 passing Pest + Arch tests, 0 PHPStan Level 7 errors, and 0 Pint violations. Currently all resources are user-scoped only, domains are admin-only, and redirects do not evaluate geo/device targeting, UTMs, splash/overlays, pixels, or campaigns/rotators.
-- **Desired behavior (Phase 3):**
-  1. **`modules/Team`:** Collaborative workspaces with server-side context switching, email invitations (hashed tokens), and scoped roles (`owner`, `admin`, `editor`, `viewer`), enforced by strict cross-workspace isolation tests.
-  2. **`modules/Domain` (Incremental Extension):** Users add their own custom domains, verify ownership via DNS `TXT` or `CNAME` (`DnsVerifier` contract), and shorten links on their verified domains.
-  3. **`modules/Pixel`:** 16 ad/analytics tracking pixel providers with strict per-provider ID format validation (zero raw JS XSS), attachable to links (and ready for Bio/Campaigns).
-  4. **`modules/Splash`:** Custom Splash pages (countdown + branding), 5 CTA Overlays (`message`, `contact`, `poll`, `newsletter`, `coupon`), and automatic Media Embed Pages (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify).
-  5. **`modules/Campaign`:** Group links into Campaigns with public Campaign Hub pages (`/c/{slug}`), aggregated campaign analytics (reusing `modules/Analytics`), and a weighted/sequential **Link Rotator** (`/r/{slug}`).
-  6. **`modules/Link` (Incremental Extension):** Country + State Geotargeting & Device Targeting (reusing `Analytics` `GeoIpResolver` & `UserAgentParser` contracts), Custom Parameters & UTM builder, and seamless interstitial rendering when Pixels, Splash, Overlay, or Media Auto-Page are active.
+- **User request:** Build Phase 4 of the JoypurHost URL Shortener internal SaaS on PHP 8.6 + Laravel 13 modular monolith: SaaS Plans, feature/quota enforcement across existing modules, immutable Invoices, PayPal REST v2 checkout, bKash Tokenized checkout, Bank Transfer with manual admin approval, verified idempotent webhooks, customer pricing/billing portal, and Filament 5 billing administration — preserving strict module boundaries, zero duplicate code, zero hardcoding, and full backward compatibility with Phases 0–3.
+- **Current behavior:** Phases 0–3 are verified and committed (`11` enabled modules, `102/102` Pest + Arch tests passing, Larastan Level 7 with `0` errors). Currently there are no subscription plans, payment gateways, invoices, or plan-level quota/feature limits enforced on Links, QR Codes, Bio Pages, Custom Domains, Campaigns, Pixels, Splash Pages, or Teams.
+- **Desired behavior:**
+  1. Administrators define flexible SaaS plans (e.g., Free, Pro, Business) in Filament 5 (`/admin/plans`) with integer minor-unit pricing, monthly/yearly cycles, configurable resource quotas, and per-plan feature entitlements.
+  2. Users view public pricing (`/pricing`), manage their active plan and live quota usage (`/billing`), upgrade via **PayPal**, **bKash (Tokenized Checkout)**, or **Bank Transfer** (reference + optional receipt upload), and download/print immutable invoices (`/billing/invoices/{publicId}`).
+  3. Bank Transfer submissions remain `pending_approval` until an administrator approves or rejects them in Filament (`/admin/payment-transactions`); approval atomically marks the invoice `paid` and activates/extends the subscription with an audit trail (`approved_by_user_id`, `approved_at`).
+  4. Inbound PayPal and bKash webhooks verify provider signatures (fail-closed) and process events idempotently via `billing_webhook_events` + `DB::transaction()` + `lockForUpdate()`.
+  5. Existing resource creation Actions (`Link`, `QrCode`, `BioPage`, `Domain`, `Campaign`, `Pixel`, `Splash`, `Team`) enforce plan quotas & feature entitlements cleanly via a single shared `Modules\Billing\Contracts\EntitlementChecker` contract with zero cross-module model imports and zero regression to existing Phases 0–3 tests.
 
 ---
 
-## 2. Repository Findings (Verified)
-
-| Item | Finding | Confidence |
-|---|---|---|
-| Git state | Branch `main`, clean (`a112f37`, 6 commits) | VERIFIED |
-| Active modules | `Core [0]`, `Analytics [1]`, `Domain [1]`, `Moderation [2]`, `BioPage [4]`, `QrCode [4]`, `Link [99]` | VERIFIED |
-| Reusable hooks | `Analytics` already exposes `GeoIpResolver`, `UserAgentParser`, `AnalyticsRecorder`, `AnalyticsReader`, and `AnalyticsSubjectType::Campaign` | VERIFIED |
-| Forward-ready columns | `domains` already has `user_id` and `verified_at` columns from Phase 1 | VERIFIED |
-| Cache hardening | Plain-array serialization (`toArray()`/`fromArray()`) is mandatory for all Redis-cached DTOs under Laravel 13 | VERIFIED |
-
----
-
-## User Review Required
-
-> [!IMPORTANT]
-> **Pixel XSS Safety (Zero Raw Script Injection):** Instead of letting users paste raw `<script>` tags into tracking pixels, `modules/Pixel` stores only a **validated provider enum + strict regex-validated Pixel ID** (e.g., numeric Meta Pixel ID, `G-XXXX` for GA4, `GTM-XXXX` for GTM) and renders vetted official embed templates server-side via `PixelSnippetRenderer`.
-
-> [!NOTE]
-> **Zero-Downtime Workspace Compatibility:** Adding `workspace_id` as a nullable column on existing tables (`links`, `domains`, `qr_codes`, `bio_pages`) keeps all Phase 0–2 personal records and all 86 existing tests 100% backward compatible. New records created while a workspace is active automatically attach `workspace_id`, resolved strictly server-side from the authenticated session.
-
-> [!NOTE]
-> **Public Route Namespaces (Zero Collisions with `/{slug}`):**
-> - Public Campaign Hub: `GET /c/{slug}`
-> - Campaign Link Rotator: `GET /r/{slug}`
-> - Team Invitation Accept: `GET/POST /invitations/{token}`
-> - Reserved slugs list in `modules/Link/config/config.php` will include `'c'`, `'r'`, `'campaigns'`, `'domains'`, `'pixels'`, `'splash-pages'`, `'team'`, and `'invitations'`.
+## 2. Repository Findings
+- **Application/framework versions (Verified):**
+  - PHP `8.6.1` (Herd 2.4.1), Laravel `13.49.0`, Livewire `4.4.14`, Flux `2.22`, Filament `5.12.7`, `nwidart/laravel-modules` `13.7.0`, `predis/predis` `3.9.0`, Pest `5.5` + Arch `5.0`, Larastan `3.16` (Level 7), Pint `1.33`.
+- **Relevant architecture (Verified):**
+  - `11` enabled modules (`Core [0]`, `Analytics [1]`, `Domain [1]`, `Team [1]`, `Moderation [2]`, `Pixel [2]`, `Splash [2]`, `BioPage [4]`, `Campaign [4]`, `QrCode [4]`, `Link [99]`).
+  - `App\Filament\Support\ModuleFilamentPluginDiscovery` auto-discovers `Modules\{Name}\Filament\{Name}FilamentPlugin`.
+  - `bootstrap/app.php` configures global web middleware (`EnsureRegistrationEnabled`) and JSON exception rendering for `api/*`. Webhook routes under `webhooks/billing/*` will be explicitly excluded from CSRF verification via `validateCsrfTokens(except: ['webhooks/billing/*'])`.
+  - `modules/Link/config/config.php` defines `reserved_slugs`; needs `'billing'`, `'pricing'`, `'invoices'`, `'webhooks'` added so user slugs cannot shadow Phase 4 routes.
+  - `modules/Core/app/Enums/Feature.php` manages platform-wide toggles (`Core\Contracts\SettingsRepository` supports `is_encrypted = true` for gateway secrets).
+  - `composer.json` already ships Laravel's native `Illuminate\Support\Facades\Http` (Guzzle), so PayPal REST v2 and bKash Tokenized APIs require **zero** speculative third-party SDK packages.
+- **Existing instructions:** Global rules (`~/.gemini/AGENTS.md`, `~/.gemini/config/AGENTS.md`) and repo rules (`D:\url-shortener\AGENTS.md`) inspected.
+- **Working-tree state (Verified):** Branch `main`, completely clean after commits `d5824dc` and `72e9a4a`.
+- **Facts / assumptions / unknowns:**
+  - **Fact:** Stripe is intentionally excluded for now per user preference; `PaymentGateway` interface remains open for future gateways (Stripe/SSLCommerz) without modifying checkout or webhook orchestration.
+  - **Fact:** Local environment has no live PayPal/bKash merchant sandbox credentials configured yet; all gateway HTTP calls will be tested deterministically with `Http::fake()`, and live credentials are entered dynamically via `/admin/billing-settings` (encrypted at rest) or `.env`.
+  - **Assumption:** Default currency is configurable (`BDT` default for Bangladesh / JoypurHost, with `USD` supported per plan/gateway; PayPal supports USD/supported ISO currencies while bKash operates in BDT).
 
 ---
 
 ## 3. Scope
 
-### In Scope (Phase 3)
-1. **No new Composer dependencies needed** — uses native PHP `dns_get_record()` (behind injectable `DnsVerifier` contract), existing `Analytics` `GeoIpResolver` + `UserAgentParser` contracts, and existing Livewire 4 + Flux 2 + Filament 5 stack.
-2. **`modules/Core` (Additive):** Add `Feature::GeoTargeting`, `Feature::DeviceTargeting`, `Feature::CustomDomains`, `Feature::SplashPages`, `Feature::Pixels` cases so administrators can toggle them globally in `/admin/settings`.
-3. **`modules/Team` (New Module, Priority 1):** `workspaces`, `workspace_members`, `workspace_invitations` tables; `WorkspaceRole` & `WorkspacePermission` enums; `WorkspaceContext` contract + server-side session implementation; `InviteMemberAction`, `AcceptInvitationAction`, `RemoveMemberAction`, `CreateWorkspaceAction`; `TeamManager` Livewire UI (`/team`) + sidebar workspace switcher; `TeamFilamentPlugin` + `WorkspaceResource`.
-4. **`modules/Domain` (Incremental Extension):** Additive migration (`workspace_id`, `verification_token`, `verification_method`, `last_checked_at`, `verification_error`); `DnsVerifier` contract + `NativeDnsVerifier`; `AddCustomDomainAction`, `VerifyCustomDomainAction`, `DeleteCustomDomainAction`, `DomainPolicy`; Livewire `CustomDomainManager` (`/domains`).
-5. **`modules/Pixel` (New Module, Priority 2):** `pixels` table; `PixelProvider` enum (16 providers with strict ID validation regexes); `PixelData` DTO; `PixelResolver` contract + `PixelSnippetRenderer`; `PixelPolicy`; Livewire `PixelManager` (`/pixels`); `PixelFilamentPlugin` + `PixelResource`.
-6. **`modules/Splash` (New Module, Priority 2):** `splash_pages` table; `SplashKind` (`splash`/`overlay`) & `OverlayType` (`message`/`contact`/`poll`/`newsletter`/`coupon`) enums; `SplashPageData` & `MediaEmbedData` DTOs; `SplashResolver` & `MediaPageDetector` contracts (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify); `SplashPagePolicy`; Livewire `SplashManager` (`/splash-pages`); `SplashFilamentPlugin` + `SplashPageResource`.
-7. **`modules/Campaign` (New Module, Priority 4):** `campaigns` & `campaign_links` tables; `RotatorMode` (`weighted`/`sequential`) enum; `CreateCampaignAction`, `AttachLinkToCampaignAction`, `ResolveRotatorAction`; `CampaignPolicy`; public `CampaignHubController` (`/c/{slug}`), `CampaignRotatorController` (`/r/{slug}`), `CampaignAnalyticsController` (`/campaigns/{publicId}/analytics` & `/export` reusing `modules/Analytics`!); Livewire `CampaignManager` (`/campaigns`); `CampaignFilamentPlugin` + `CampaignResource`.
-8. **`modules/Link` (Incremental Extension, Priority 99):**
-   - Additive migration: `workspace_id`, `custom_params` JSON, `splash_page_id`, `auto_media_splash` on `links`; new `link_targeting_rules` (`geo` country/state & `device`) and `link_pixels` pivot tables.
-   - `TargetingEngine` (evaluates geo country+region → country → device using `Analytics` contracts, gated by `Core` feature flags).
-   - `UrlParameterMerger` (merges UTM & custom affiliate query parameters safely without breaking existing query params or URL fragments).
-   - Update `ResolveRedirectAction`, `RedirectController`, `LinkData`, `LinkManager` UI (UTM/params, targeting rules, splash/overlay/media, pixel attachment, verified custom domain dropdown).
-9. **Tests & Living Docs:**
-   - Cross-workspace isolation tests, DNS verification tests (mocked `DnsVerifier`), Campaign & Rotator tests, Geo/Device targeting + UTM merger tests, Splash/Overlay/Media Auto-Page tests, 16-provider Pixel validation & rendering tests, Filament admin tests, and 11-module `ArchitectureTest.php`.
-   - Create `docs/modules/{team,pixel,splash,campaign}.md`; update `docs/modules/{domain,link,core}.md`, `roadmap.md`, `progress-log.md`, `modules.md`, `README.md`, and `CHANGELOG.md`.
+### In scope
+- New **`modules/Billing`** (`priority: 1` so all resource modules can depend on its `EntitlementChecker` contract without circular dependencies):
+  - Database schema: `plans`, `subscriptions`, `invoices`, `payment_transactions`, `billing_webhook_events`.
+  - Exact integer minor-unit money abstraction (`MoneyData`), backed enums (`BillingCycle`, `SubscriptionStatus`, `InvoiceStatus`, `PaymentStatus`, `PaymentGatewayDriver`, `PlanQuota`, `PlanFeature`).
+  - Public contracts: `EntitlementChecker`, `PaymentGateway`, `BillingSettings`.
+  - Services: `PlanEntitlementChecker`, `PaymentGatewayManager`, `InvoiceNumberGenerator`, `PayPalGateway`, `BkashGateway`, `BankTransferGateway`.
+  - Single-source-of-truth Actions: `StartCheckoutAction`, `CompletePaymentAction`, `ApproveBankTransferAction`, `RejectBankTransferAction`, `CancelSubscriptionAction`, `ProcessWebhookAction`.
+  - Events: `SubscriptionActivated`, `InvoicePaid`, `BankTransferSubmitted`.
+  - Seeders: `BillingPlanSeeder` (idempotent Free / Pro / Business starter plans wired into `DatabaseSeeder`).
+  - Public & Customer routes/UI: `GET /pricing`, `GET /billing` (Livewire `BillingManager`), `GET /billing/invoices/{publicId}` (printable HTML invoice), `GET /billing/callback/{gateway}`, `POST /webhooks/billing/{gateway}` (CSRF-exempt, signature-verified, rate-limited).
+  - Filament 5 Admin (`BillingFilamentPlugin`): `PlanResource` (`/admin/plans`), `SubscriptionResource` (`/admin/subscriptions`), `InvoiceResource` (`/admin/invoices`), `PaymentTransactionResource` (`/admin/payment-transactions` with Approve/Reject Bank Transfer actions + receipt download), and `ManageBillingSettings` (`/admin/billing-settings`).
+- Incremental extensions to existing modules:
+  - `modules/Core`: add `Feature::SaasBilling` toggle (enabled by default).
+  - `bootstrap/app.php`: exempt `webhooks/billing/*` from CSRF verification.
+  - `modules/Link/config/config.php`: reserve `billing`, `pricing`, `invoices`, `webhooks`.
+  - Wire `EntitlementChecker` cleanly into `CreateShortLinkAction`, `CreateQrCodeAction`, `CreateBioPageAction`, `AddCustomDomainAction`, `CreateCampaignAction`, `CreatePixelAction`, `CreateSplashPageAction`, and `InviteMemberAction` (and `TargetingEngine` for plan-level Geo/Device checks where applicable), preserving graceful unlimited behavior when no plans are seeded or for `super-admin`/`admin`.
+  - `resources/views/layouts/app/sidebar.blade.php`: add `Billing & Plans` navigation item.
+- Tests & Living Documentation:
+  - Feature tests for Plans/Quotas/Entitlements, PayPal checkout & webhook signature verification + idempotency, bKash Tokenized checkout & callback execution, Bank Transfer submit/approve/reject audit flow, Invoice immutability & access control, Filament `/admin/*` Phase 4 resources, and 12-module `tests/Arch/ArchitectureTest.php`.
+  - Update `docs/modules/billing.md`, `docs/modules/core.md`, `docs/README.md`, `docs/architecture/modules.md`, `docs/roadmap.md`, `docs/progress-log.md`, `CHANGELOG.md`, and `walkthrough.md`.
 
-### Out of Scope (Deferred to Phases 4–7)
-- SaaS Billing, plan-level feature quotas (PayPal, bKash, Bank Transfer) — Phase 4.
-- REST API v1, Slack, Zapier, WordPress plugin, AI Copilot, Social Logins — Phase 5.
-- Blog, Help Center, Language Manager, 3-Scheme Themes + Safe Template Editor — Phase 6.
-- Web Installer & Signed 1-Click Updater — Phase 7.
-
----
-
-## 4. Module Dependency Graph (11 Modules — Strictly Acyclic DAG)
-
-```mermaid
-flowchart LR
-    CORE["Core [0]"]
-    TEAM["Team [1]"] --> CORE
-    ANA["Analytics [1]"] --> CORE
-    DOM["Domain [1]"] --> CORE
-    DOM --> TEAM
-    MOD["Moderation [2]"] --> CORE
-    MOD --> DOM
-    PIX["Pixel [2]"] --> CORE
-    PIX --> TEAM
-    SPL["Splash [2]"] --> CORE
-    SPL --> TEAM
-    SPL --> MOD
-    CMP["Campaign [4]"] --> CORE
-    CMP --> TEAM
-    CMP --> ANA
-    QR["QrCode [4]"] --> CORE
-    BIO["BioPage [4]"] --> CORE
-    LINK["Link [99]"] --> CORE
-    LINK --> TEAM
-    LINK --> DOM
-    LINK --> MOD
-    LINK --> ANA
-    LINK --> PIX
-    LINK --> SPL
-```
-
-- **Zero circular dependencies.**
-- **`Campaign` references `link_id` + fetches link display data via `LinkRepository` contract (`findManyByIds()`), NEVER importing `Modules\Link\Models\Link`!**
-- **Every cross-module call goes strictly through `Contracts` & `Data` DTOs**, enforced automatically by `tests/Arch/ArchitectureTest.php`.
+### Out of scope
+- Stripe / SSLCommerz gateway implementations (reserved for future addition via `PaymentGateway` interface).
+- Phase 5 features (REST API v1, Slack/Zapier/WordPress, AI Copilot credits consumption, Social Logins).
+- PDF binary rendering packages (printable HTML/CSS invoice with browser Print-to-PDF avoids heavy Chrome/Dompdf dependencies; can be enhanced later if requested).
+- Live merchant credential setup or production payment execution.
 
 ---
 
-## 5. Proposed Changes Summary
+## 4. Proposed Changes
 
-### 5.1 `modules/Core` (Additive)
-- Add `Feature::GeoTargeting`, `Feature::DeviceTargeting`, `Feature::CustomDomains`, `Feature::SplashPages`, `Feature::Pixels` (all default `true`).
-
-### 5.2 `modules/Team` (New)
-- Migrations: `workspaces`, `workspace_members`, `workspace_invitations`.
-- Contracts: `WorkspaceContext` (`currentFor`, `switchWorkspace`, `memberWorkspaceIds`, `canPerform`).
-- Actions: `CreateWorkspaceAction`, `InviteMemberAction`, `AcceptInvitationAction`, `RemoveMemberAction`.
-- Livewire: `TeamManager` (`/team`), `WorkspaceSwitcher` (in sidebar).
-- Filament: `TeamFilamentPlugin` + `WorkspaceResource` (`/admin/workspaces`).
-
-### 5.3 `modules/Domain` (Extension)
-- Migration: add `workspace_id`, `verification_token`, `verification_method`, `last_checked_at`, `verification_error` to `domains`.
-- Contract: `DnsVerifier` + `NativeDnsVerifier` (`TXT _joypurhost-verify.<host>` or `CNAME`).
-- Actions: `AddCustomDomainAction`, `VerifyCustomDomainAction`, `DeleteCustomDomainAction` + `DomainPolicy`.
-- Extend `DomainResolver` with `availableDomainsForUser(int $userId, ?int $workspaceId = null): array<int, DomainData>` (system domains + verified custom domains owned by the user/workspace).
-- Livewire: `CustomDomainManager` (`/domains`).
-
-### 5.4 `modules/Pixel` (New)
-- Migration: `pixels` (`id`, `public_id`, `user_id`, `workspace_id`, `name`, `provider`, `pixel_id`, `is_active`, timestamps, softDeletes).
-- Enum: `PixelProvider` (16 providers: Meta, GA4, GTM, Google Ads, X/Twitter, TikTok, LinkedIn, Pinterest, Snapchat, Reddit, Quora, Bing UET, Microsoft Clarity, AdRoll, Taboola, Outbrain) with per-provider regex validation.
-- Contract: `PixelResolver` (`resolveActiveByIds(array $ids): array<int, PixelData>`, `availableForUser(int $userId, ?int $workspaceId): array<int, PixelData>`).
-- Service: `PixelSnippetRenderer` (renders safe `<script>` blocks from validated IDs only).
-- Livewire: `PixelManager` (`/pixels`); Filament: `PixelFilamentPlugin` + `PixelResource`.
-
-### 5.5 `modules/Splash` (New)
-- Migration: `splash_pages` (`id`, `public_id`, `user_id`, `workspace_id`, `name`, `kind`, `overlay_type`, `headline`, `message`, `cta_label`, `cta_url`, `countdown_seconds`, `brand_color`, `banner_path`, `config` JSON, `is_active`, timestamps, softDeletes).
-- Contracts: `SplashResolver` (Redis plain-array cached) & `MediaPageDetector` (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify safe embed URLs).
-- Livewire: `SplashManager` (`/splash-pages`); Filament: `SplashFilamentPlugin` + `SplashPageResource`.
-
-### 5.6 `modules/Campaign` (New)
-- Migrations: `campaigns` & `campaign_links` (`weight`, `sort_order`).
-- Actions: `CreateCampaignAction`, `SyncCampaignLinksAction`, `ResolveRotatorAction` (`weighted` & `sequential` with atomic cursor increment).
-- Controllers: `CampaignHubController` (`/c/{slug}`), `CampaignRotatorController` (`/r/{slug}`), `CampaignAnalyticsController` (`/campaigns/{publicId}/analytics` & `/export`).
-- Livewire: `CampaignManager` (`/campaigns`); Filament: `CampaignFilamentPlugin` + `CampaignResource`.
-
-### 5.7 `modules/Link` (Extension)
-- Migration: add `workspace_id`, `custom_params` JSON, `splash_page_id`, `auto_media_splash` to `links`; create `link_targeting_rules` and `link_pixels`.
-- Services:
-  - `TargetingEngine`: matches `(country_code + region)` → `(country_code)` → `(device_type)` in deterministic priority order, respecting `Feature::GeoTargeting` & `Feature::DeviceTargeting`.
-  - `UrlParameterMerger`: appends UTM + custom query parameters cleanly, preserving existing query strings and `#fragment`.
-- Update `LinkRepository` (add `findManyByIds`, `forUserOrWorkspace`), `CreateShortLinkAction` / `UpdateShortLinkAction` (save UTMs, custom params, targeting rules, splash page, auto media splash, pixels, workspace_id, validate targeting URLs via `UrlSafetyChecker`), `ResolveRedirectAction` & `RedirectController` (interstitial rendering when pixels/splash/overlay/media page apply).
-- Update `LinkManager` Livewire UI with clean collapsible "Advanced Options" (UTMs & custom params, Geo/Device targeting rules, Splash/Overlay & Auto Media page, Tracking Pixels).
+| Step | File/module | Proposed change | Reason | Risk |
+|---|---|---|---|---|
+| 1 | `modules/Core/app/Enums/Feature.php` | Add `Feature::SaasBilling` enum case | Allow admin to enable/disable SaaS plan billing globally | Low |
+| 2 | `bootstrap/app.php`, `modules/Link/config/config.php` | Exclude `webhooks/billing/*` from CSRF; reserve `billing`, `pricing`, `invoices`, `webhooks` slugs | Enable signed server-to-server webhooks; prevent slug collisions | Low |
+| 3 | `modules/Billing/` (scaffold, config, migrations, seeders) | Create 5 billing tables (`plans`, `subscriptions`, `invoices`, `payment_transactions`, `billing_webhook_events`) & `BillingPlanSeeder` | Normalized, integer-money relational billing schema | Medium (financial schema; must be exact) |
+| 4 | `modules/Billing/` (Enums, Data, Contracts, Models, Policies) | Implement `MoneyData`, enums, `EntitlementChecker`, `PaymentGateway`, Eloquent models, `InvoicePolicy`, `SubscriptionPolicy` | Clean SOLID contracts & immutable invoice/transaction modeling | Low |
+| 5 | `modules/Billing/` (Gateways & Actions) | Implement `PayPalGateway`, `BkashGateway`, `BankTransferGateway`, `PaymentGatewayManager`, `PlanEntitlementChecker`, `InvoiceNumberGenerator`, checkout/approval/webhook Actions | Zero duplicate checkout/activation logic; atomic idempotent payment state machine | Medium (signature & idempotency invariants) |
+| 6 | `modules/Billing/` (Controllers, Livewire, Blade, Filament) | Build `/pricing`, `/billing`, `/billing/invoices/{publicId}`, callback & webhook controllers, and Filament 5 `BillingFilamentPlugin` + 4 Resources + `ManageBillingSettings` | Full customer self-service and admin payment operations | Low |
+| 7 | `modules/{Link,QrCode,BioPage,Domain,Campaign,Pixel,Splash,Team}` & `sidebar.blade.php` | Inject `EntitlementChecker` into resource creation Actions; add `Billing & Plans` nav link | Enforce plan quotas and feature flags consistently across all modules | Medium (must not break existing 102 tests) |
+| 8 | `database/seeders/DatabaseSeeder.php`, `modules_statuses.json` | Register `Billing` module (`priority: 1`) and `BillingPlanSeeder` | Auto-discover module and seed default plans idempotently | Low |
+| 9 | `modules/Billing/tests/Feature/*`, `tests/Feature/Admin/Phase4AdminResourcesTest.php`, `tests/Arch/ArchitectureTest.php` | Add comprehensive Phase 4 feature tests and expand Arch tests to 12 modules | Independent verification of billing, webhooks, quotas, and boundaries | Low |
+| 10 | `docs/*`, `CHANGELOG.md` | Document `Billing` module, update roadmap, progress log, and changelog | Maintain living documentation per `AGENTS.md` | Low |
 
 ---
 
-## 6. Security & Data Integrity
-
-- **Tenant / Workspace Isolation:** `WorkspaceContext` derives the active workspace strictly from the authenticated user's server-side session verified against `workspace_members`. `LinkPolicy`, `DomainPolicy`, `PixelPolicy`, `SplashPagePolicy`, and `CampaignPolicy` verify either personal ownership (`user_id === $user->id`) OR verified membership + role permission in the resource's `workspace_id`. Non-members receive `403`.
-- **Pixel & Overlay XSS Prevention:** Zero raw JS/HTML accepted for pixels or overlays; pixel IDs validated strictly per provider regex; overlay CTA URLs validated through `UrlSafetyChecker`; media embeds strictly whitelisted.
-- **DNS Verification Safety:** Hostname normalized & validated before DNS lookup; custom domains cannot hijack existing active domains (unique `host` index); `DomainResolver::resolveByHost()` serves ONLY `DomainStatus::Active` (verified) domains.
-- **Invitation Token Privacy:** Only `hash('sha256', $token)` is stored in `workspace_invitations.token_hash`; invitations expire automatically after 7 days.
-- **Redis Cache Safety:** Every cached DTO (`DomainData`, `LinkData`, `SplashPageData`) uses plain scalar arrays (`toArray()`/`fromArray()`), 100% immune to Laravel 13 `allowed_classes => false`.
+## 5. Design and Compatibility
+- **Design choice and rationale:**
+  - **Integer minor-unit money (`MoneyData`):** Eliminates binary floating-point rounding bugs in BDT/USD totals, tax calculations, and gateway payload verification.
+  - **Strategy pattern (`PaymentGateway` + `PaymentGatewayManager`):** Keeps PayPal, bKash, and Bank Transfer cleanly isolated; `StartCheckoutAction` and `CompletePaymentAction` remain gateway-agnostic with zero duplicate activation code.
+  - **Push-count quota contract (`EntitlementChecker::assertWithinQuota($userId, $workspaceId, $quota, $currentCount)`):** Preserves strict modular monolith boundaries (`Billing` NEVER imports models from `Link`, `QrCode`, `BioPage`, `Domain`, `Campaign`, `Pixel`, `Splash`, or `Team`).
+  - **Native Laravel `Http` client:** Avoids brittle or PHP 8.6-incompatible third-party payment SDKs; makes `Http::fake()` testing 100% deterministic.
+- **Alternatives considered:**
+  - *Laravel Cashier (Stripe):* Rejected because user explicitly chose PayPal + bKash + Bank Transfer (excluding Stripe for now), and Cashier couples tightly to Stripe schemas.
+  - *Direct `Billing` queries into other modules' tables for usage counts:* Rejected because it violates modular monolith boundaries and breaks `ArchitectureTest`.
+- **API/interface compatibility:** All existing Phase 0–3 routes, DTOs, Livewire components, and Filament resources remain backward-compatible. When `BillingPlanSeeder` has not been run (isolated unit/feature tests) or when a user holds an admin role (`super-admin`/`admin`), `PlanEntitlementChecker` permits creation gracefully so zero existing tests break.
+- **Dependencies/configuration:** Zero new Composer packages required. Gateway credentials (`paypal_*`, `bkash_*`, bank transfer instructions, default currency, tax bps) are read dynamically from encrypted `Core\Contracts\SettingsRepository` with `.env` fallbacks in `modules/Billing/config/config.php`.
 
 ---
 
-## 7. Verification Plan
+## 6. Security and Data Integrity
+- **Authorization / validation / privacy:**
+  - `InvoicePolicy` and `SubscriptionPolicy` enforce strict owner/workspace isolation (403 for cross-user access); private bank transfer receipts are stored on the `local` (non-public) disk and streamed only via authorized admin/owner controllers (validated MIME `jpeg,png,pdf`, max `5MB`).
+  - Bank Transfer Approve/Reject actions are strictly gated to Filament admin panel roles (`super-admin`, `admin`).
+  - Never trust client-supplied prices, currencies, plan totals, or payment statuses — amounts are always recomputed server-side from the `Plan` record, and gateway capture/webhook amounts & currencies are cross-checked against the `PaymentTransaction` before marking `succeeded`.
+- **Concurrency / idempotency / transactions:**
+  - `CompletePaymentAction` and `ApproveBankTransferAction` run inside `DB::transaction()` with `PaymentTransaction::lockForUpdate()` and `Invoice::lockForUpdate()`.
+  - `billing_webhook_events` enforces a unique `(gateway, event_id)` index to guarantee idempotent replay handling.
+  - `payment_transactions` enforces unique `idempotency_key` and unique `(gateway, gateway_reference)`.
+  - `InvoiceNumberGenerator` uses transactional locking so sequential numbers (`JPH-YYYY-NNNNNN`) never collide under concurrency.
+- **Webhook security:**
+  - `PayPalGateway::verifyWebhookSignature()` verifies `PAYPAL-TRANSMISSION-ID`, `PAYPAL-TRANSMISSION-TIME`, `PAYPAL-CERT-URL`, `PAYPAL-AUTH-ALGO`, `PAYPAL-TRANSMISSION-SIG` via PayPal's `verify-webhook-signature` API (fail-closed if headers or webhook ID are missing or verification returns anything other than `SUCCESS`).
+  - `BkashGateway::verifyWebhookSignature()` verifies configured HMAC-SHA256 webhook secret (`X-Bkash-Signature` / signed header) using `hash_equals()` and validates payment status server-side via bKash Query Payment API before activation (fail-closed).
+- **Secrets & logging:** Gateway client secrets, bKash app secret/password, and webhook secrets are stored with `is_encrypted = true` in `Core` settings and never logged or returned in API/Livewire state.
 
-### Automated Checks
+---
 
-| Check | Command | Expected Evidence | Required |
+## 7. Database and Operations
+- **Migration/backfill:** Single additive migration `2027_01_01_080000_create_billing_tables.php` creating 5 new tables (`plans`, `subscriptions`, `invoices`, `payment_transactions`, `billing_webhook_events`). Zero destructive edits to existing tables.
+- **Deployment order:** Run `php artisan migrate`, `php artisan db:seed --class="Modules\\Billing\\Database\\Seeders\\BillingDatabaseSeeder"`, `composer dump-autoload`, `npm run build`, and clear config/route/view caches.
+- **Backup and recovery:** Standard MariaDB backup prior to production deploy; `down()` cleanly drops the 5 new tables in reverse FK order (local dev rollback only; never run `down()` against live financial data).
+- **Production impact:** Local development only (`D:\url-shortener`); no production operations will be executed without separate explicit authorization.
+
+---
+
+## 8. Implementation Sequence
+1. Update `modules/Core/app/Enums/Feature.php`, `bootstrap/app.php`, and `modules/Link/config/config.php`.
+2. Scaffold `modules/Billing` (`priority: 1`), config, migration (`create_billing_tables`), enums, DTOs (`MoneyData`, `CheckoutRequestData`, `CheckoutSessionData`, `PaymentVerificationData`, `WebhookVerificationResult`), contracts (`EntitlementChecker`, `PaymentGateway`), models, policies, and `BillingPlanSeeder`.
+3. Implement `InvoiceNumberGenerator`, `PlanEntitlementChecker`, `PayPalGateway`, `BkashGateway`, `BankTransferGateway`, `PaymentGatewayManager`, and all 6 billing Actions + Events.
+4. Implement HTTP controllers (`PricingController`, `InvoiceController`, `PaymentCallbackController`, `BillingWebhookController`), Livewire `BillingManager` + Blade views, and Filament 5 `BillingFilamentPlugin` (`PlanResource`, `SubscriptionResource`, `InvoiceResource`, `PaymentTransactionResource`, `ManageBillingSettings`).
+5. Wire `EntitlementChecker` into `Link`, `QrCode`, `BioPage`, `Domain`, `Campaign`, `Pixel`, `Splash`, and `Team` creation Actions; update `sidebar.blade.php`, `DatabaseSeeder.php`, and `modules_statuses.json`.
+6. Run `composer dump-autoload` and verify 12 modules via `php artisan module:list`.
+7. Write Phase 4 feature tests (Plans/Quotas, PayPal, bKash, Bank Transfer Approval/Rejection, Invoices, Webhooks, Admin Resources) and expand `tests/Arch/ArchitectureTest.php` to 12 modules.
+8. Run full automated verification (Migrate/Seed, Pint, Larastan Level 7, Vite build, Pest suite) and live browser E2E on `http://url-shortener.test` (`/pricing` and invoice/admin checks).
+9. Update living documentation (`docs/modules/billing.md`, `docs/modules/core.md`, `docs/README.md`, `docs/architecture/modules.md`, `docs/roadmap.md`, `docs/progress-log.md`, `CHANGELOG.md`, `walkthrough.md`) and create local Conventional Commits.
+
+---
+
+## 9. Verification Plan
+
+| Check | Command/procedure | Expected evidence | Required? |
 |---|---|---|---|
-| Modules | `php artisan module:list` | 11 modules enabled (`Core`, `Team`, `Analytics`, `Domain`, `Moderation`, `Pixel`, `Splash`, `Campaign`, `BioPage`, `QrCode`, `Link [99]`) | Yes |
-| Migrations | `php artisan migrate:fresh --seed` | All migrations + seeders pass on MariaDB 12.3.2 | Yes |
-| Style | `composer lint:check` | 0 Pint violations | Yes |
-| Static Analysis | `composer analyse` | Larastan **Level 7** — 0 errors across `app/` and all 11 modules | Yes |
-| Test Suite | `php artisan test` | All existing 86 tests + new Phase 3 tests pass | Yes |
-| Assets | `npm run build` | Vite Plus build succeeds | Yes |
-
-### New Phase 3 Test Coverage
-1. **`modules/Team/tests/Feature/TeamWorkspaceTest.php`**: workspace creation, member invitations (hashed token, expiry, acceptance), role permissions (`owner`/`admin`/`editor`/`viewer`), workspace switching (`403` for non-member), cross-workspace isolation on links.
-2. **`modules/Domain/tests/Feature/CustomDomainVerificationTest.php`**: user adds custom domain (`pending_verification`), mocked `DnsVerifier` fails then passes TXT/CNAME verification (`active`), verified custom domain available for shortening, cross-user `403` isolation.
-3. **`modules/Pixel/tests/Feature/PixelTrackingTest.php`**: all 16 providers ID regex validation (accepts valid, rejects XSS/invalid), safe snippet rendering, cross-user `403` isolation, interstitial fires attached pixel on link visit.
-4. **`modules/Splash/tests/Feature/SplashAndMediaTest.php`**: splash page & 5 CTA overlays CRUD, media auto-page detection (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify), interstitial renders splash/overlay/media embed with destination link.
-5. **`modules/Campaign/tests/Feature/CampaignAndRotatorTest.php`**: campaign CRUD, link attachment, public `/c/{slug}` hub page + analytics recording, `/r/{slug}` sequential & weighted rotation, cross-user `403` isolation.
-6. **`modules/Link/tests/Feature/TargetingAndUtmTest.php`**: Country + State geo targeting, Country fallback, Device targeting (`Mobile`/`Desktop`), feature-flag disable bypass (`Feature::GeoTargeting`/`DeviceTargeting`), UTM & custom parameter merging preserving existing query strings & `#fragment`.
-7. **`tests/Feature/Admin/Phase3AdminResourcesTest.php`**: `/admin/workspaces`, `/admin/pixels`, `/admin/splash-pages`, `/admin/campaigns` (`200` admin / `403` regular user).
-8. **`tests/Arch/ArchitectureTest.php`**: cross-module `Models` isolation across all 11 modules and `App`.
-
-### Live Browser Verification
-- Verify public Campaign Hub (`/c/{slug}`), Splash/Media interstitial page, and Link Rotator (`/r/{slug}`) render cleanly on `http://url-shortener.test` against real MariaDB + Redis with zero console/asset errors.
+| Module discovery | `composer dump-autoload; php artisan module:list` | 12 enabled modules (`Billing [1]`, `Link [99]`) | Yes |
+| Migrations & seeders | `php artisan migrate:fresh --seed --no-interaction` | 22 migrations + 5 seeders pass on MariaDB 12.3.2 | Yes |
+| Code style | `vendor\bin\pint --test` | Passed (`0` violations) | Yes |
+| Static analysis | `vendor\bin\phpstan analyse --memory-limit=1G` | Passed at **Level 7** (`0` errors across `app/` & 12 modules) | Yes |
+| Automated tests | `php artisan test` | All 102 existing + all new Phase 4 & 12-module Arch tests pass | Yes |
+| Frontend build | `npm run build` | Clean Vite Plus bundle | Yes |
+| Live browser E2E | Browser subagent on `http://url-shortener.test/pricing` | HTTP 200, seeded Free/Pro/Business plans rendered with monthly/yearly toggle, 0 console/asset errors | Yes |
 
 ---
 
-## 8. Acceptance Criteria
-
-- [ ] 11 modules enabled with zero circular dependencies and passing Pest Architecture boundary tests across all 11 modules.
-- [ ] Teams/Workspaces support invitations, roles, server-side workspace switching, and tested cross-workspace isolation.
-- [ ] User Custom Domains verify via TXT/CNAME (`DnsVerifier`) and work seamlessly in link creation and redirect resolution.
-- [ ] Pixel Tracking supports 16 validated providers with zero raw JS injection and fires cleanly via redirect interstitial.
-- [ ] Splash Pages, 5 CTA Overlays, and Media Auto-Pages (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify) render cleanly on redirect interstitials.
-- [ ] Campaigns expose public `/c/{slug}` hub pages, aggregated analytics, and weighted/sequential `/r/{slug}` Link Rotator.
-- [ ] Geo (Country + State) & Device targeting and Custom Params / UTM merging work accurately and respect admin feature flags.
-- [ ] `composer lint:check`, `composer analyse` (Level 7), `php artisan test`, and `npm run build` all pass with 0 errors.
-- [ ] Living documentation updated and committed with verified Conventional Commits.
+## 10. Acceptance Criteria
+- [ ] `modules/Billing` is enabled (`priority: 1`) with 5 normalized tables using integer minor-unit money (`MoneyData`) and zero float financial arithmetic.
+- [ ] `BillingPlanSeeder` idempotently seeds Free, Pro, and Business plans with configurable quotas and feature flags.
+- [ ] `EntitlementChecker` enforces quotas (`max_links`, `max_qr_codes`, `max_bio_pages`, `max_custom_domains`, `max_campaigns`, `max_pixels`, `max_splash_pages`, `max_team_members`) and plan features cleanly across all resource modules without breaking any of the 102 existing tests.
+- [ ] PayPal REST v2 checkout initiation, capture, amount/currency verification, and fail-closed webhook signature + idempotency pass automated tests with `Http::fake()`.
+- [ ] bKash Tokenized checkout token grant, payment create, payment execute, callback handling, and idempotent webhook verification pass automated tests with `Http::fake()`.
+- [ ] Bank Transfer checkout stores private receipt safely (`pending_approval`), blocks non-admin approval, and Admin Approve/Reject in Filament atomically activates subscription & marks invoice `paid` (or records rejection reason) with audit trail.
+- [ ] Customer `/pricing`, `/billing`, `/billing/invoices/{publicId}` and Filament `/admin/plans`, `/admin/subscriptions`, `/admin/invoices`, `/admin/payment-transactions`, `/admin/billing-settings` enforce strict RBAC and ownership isolation.
+- [ ] Zero cross-module Eloquent model imports across all 12 modules verified by `tests/Arch/ArchitectureTest.php`.
+- [ ] Pint (`0` violations), Larastan Level 7 (`0` errors), full Pest suite (100% pass), Vite build, live browser E2E, and living docs updates all pass.
 
 ---
 
-## 9. Approval
+## 11. Risks, Blockers, and Open Questions
+- **Live gateway credentials:** Real PayPal / bKash sandbox credentials are not stored in the repository; integration will be verified with deterministic `Http::fake()` fixtures matching official PayPal Orders v2 and bKash Tokenized v1.2.0-beta API schemas, and credentials remain 100% configurable via `/admin/billing-settings` or `.env`.
+- **Currency pairing:** bKash natively settles in `BDT`, while PayPal typically settles in `USD` (or supported currencies). Each `Plan` will support configurable `currency` and optional `price_usd_minor` / gateway currency mapping so JoypurHost can accept both BDT (bKash / Bank Transfer) and USD (PayPal) seamlessly without hardcoded conversion rates.
 
+---
+
+## 12. Approval
 - **Plan status:** Approved
-- **Approved scope:** Phase 3 (§3–§5)
-- **Approval evidence:** User approved implementation_plan.md artifact on 2027-01-01.
+- **Approved scope:** Phase 4 — SaaS Billing (`modules/Billing`), Plans & Quotas, PayPal, bKash Tokenized, Bank Transfer (manual approval), Invoices, Verified Idempotent Webhooks, Customer & Filament Admin UI, 12-module Arch tests, and Living Documentation.
+- **Approval evidence:** Explicitly approved by user (Sizar Babu) on 2027-01-01.

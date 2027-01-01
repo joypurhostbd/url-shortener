@@ -46,6 +46,7 @@ Autoloaded via `modules/Core/composer.json`:
 | `Feature::CustomDomains` | `features.custom_domains` | `true` |
 | `Feature::SplashPages` | `features.splash_pages` | `true` |
 | `Feature::Pixels` | `features.pixels` | `true` |
+| `Feature::SaasBilling` | `features.saas_billing` | `true` |
 
 ## Admin Panel Integration
 
