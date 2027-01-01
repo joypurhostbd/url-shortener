@@ -7,6 +7,8 @@ namespace Modules\QrCode\Actions;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
+use Modules\Billing\Contracts\EntitlementChecker;
+use Modules\Billing\Enums\PlanQuota;
 use Modules\Link\Actions\CreateShortLinkAction;
 use Modules\Link\Data\CreateLinkData;
 use Modules\Moderation\Contracts\UrlSafetyChecker;
@@ -21,6 +23,7 @@ final class CreateQrCodeAction
         private readonly QrPayloadBuilder $payloadBuilder,
         private readonly UrlSafetyChecker $urlSafety,
         private readonly CreateShortLinkAction $createShortLink,
+        private readonly EntitlementChecker $entitlements,
     ) {}
 
     /**
@@ -36,6 +39,13 @@ final class CreateQrCodeAction
         bool $isPublic = true,
         ?string $logoPath = null,
     ): QrCode {
+        $this->entitlements->assertWithinQuota(
+            $user->id,
+            null,
+            PlanQuota::QrCodes,
+            QrCode::query()->where('user_id', $user->id)->count(),
+        );
+
         $trimmedName = trim($name);
 
         if ($trimmedName === '') {

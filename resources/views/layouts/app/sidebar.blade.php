@@ -49,6 +49,10 @@
                     <flux:sidebar.item icon="user-group" :href="route('team.index')" :current="request()->routeIs('team.*')" wire:navigate>
                         {{ __('Team & Workspaces') }}
                     </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="credit-card" :href="route('billing.index')" :current="request()->routeIs('billing.*')" wire:navigate>
+                        {{ __('Billing & Plans') }}
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

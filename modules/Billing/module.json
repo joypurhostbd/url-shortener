@@ -1,0 +1,11 @@
+{
+    "name": "Billing",
+    "alias": "billing",
+    "description": "SaaS subscription plans, quotas, immutable invoices, and pluggable payment gateways (PayPal, bKash Tokenized, Bank Transfer).",
+    "keywords": ["billing", "saas", "plans", "paypal", "bkash", "bank-transfer"],
+    "priority": 1,
+    "providers": [
+        "Modules\\Billing\\Providers\\BillingServiceProvider"
+    ],
+    "files": []
+}

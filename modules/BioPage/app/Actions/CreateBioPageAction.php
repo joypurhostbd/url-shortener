@@ -6,11 +6,17 @@ namespace Modules\BioPage\Actions;
 
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
+use Modules\Billing\Contracts\EntitlementChecker;
+use Modules\Billing\Enums\PlanQuota;
 use Modules\BioPage\Data\BioThemeData;
 use Modules\BioPage\Models\BioPage;
 
 final class CreateBioPageAction
 {
+    public function __construct(
+        private readonly EntitlementChecker $entitlements,
+    ) {}
+
     public function execute(
         User $user,
         string $slug,
@@ -18,6 +24,13 @@ final class CreateBioPageAction
         ?string $bio = null,
         ?BioThemeData $theme = null,
     ): BioPage {
+        $this->entitlements->assertWithinQuota(
+            $user->id,
+            null,
+            PlanQuota::BioPages,
+            BioPage::query()->where('user_id', $user->id)->count(),
+        );
+
         $normalizedSlug = strtolower(trim($slug));
 
         if (preg_match('/^[a-z0-9][a-z0-9_-]{1,98}[a-z0-9]$/', $normalizedSlug) !== 1) {

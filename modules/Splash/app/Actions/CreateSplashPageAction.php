@@ -6,6 +6,9 @@ namespace Modules\Splash\Actions;
 
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
+use Modules\Billing\Contracts\EntitlementChecker;
+use Modules\Billing\Enums\PlanFeature;
+use Modules\Billing\Enums\PlanQuota;
 use Modules\Core\Contracts\FeatureManager;
 use Modules\Core\Enums\Feature;
 use Modules\Moderation\Contracts\UrlSafetyChecker;
@@ -18,6 +21,7 @@ final class CreateSplashPageAction
     public function __construct(
         private readonly FeatureManager $features,
         private readonly UrlSafetyChecker $urlSafety,
+        private readonly EntitlementChecker $entitlements,
     ) {}
 
     /**
@@ -40,6 +44,14 @@ final class CreateSplashPageAction
         if (! $this->features->enabled(Feature::SplashPages)) {
             throw ValidationException::withMessages(['name' => 'Splash and Overlay pages are disabled by the administrator.']);
         }
+
+        $this->entitlements->assertFeatureEnabled($user->id, $workspaceId, PlanFeature::SplashPages);
+        $this->entitlements->assertWithinQuota(
+            $user->id,
+            $workspaceId,
+            PlanQuota::SplashPages,
+            SplashPage::query()->where('user_id', $user->id)->count(),
+        );
 
         $cleanCtaUrl = trim((string) $ctaUrl);
 

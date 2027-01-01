@@ -17,6 +17,7 @@ enum Feature: string
     case CustomDomains = 'custom_domains';
     case SplashPages = 'splash_pages';
     case Pixels = 'pixels';
+    case SaasBilling = 'saas_billing';
 
     public function settingKey(): string
     {
@@ -37,6 +38,7 @@ enum Feature: string
             self::CustomDomains => true,
             self::SplashPages => true,
             self::Pixels => true,
+            self::SaasBilling => true,
         };
     }
 
@@ -54,6 +56,7 @@ enum Feature: string
             self::CustomDomains => 'User Custom Domains',
             self::SplashPages => 'Splash & CTA Overlay Pages',
             self::Pixels => 'Tracking Pixels',
+            self::SaasBilling => 'SaaS Billing & Plan Quotas',
         };
     }
 
@@ -71,6 +74,7 @@ enum Feature: string
             self::CustomDomains => 'Allow users to connect and verify their own custom short domains.',
             self::SplashPages => 'Allow custom splash pages, CTA overlays, and media auto-pages.',
             self::Pixels => 'Allow attaching ad and analytics tracking pixels to links.',
+            self::SaasBilling => 'Enable subscription plans, payment gateways, and plan quota enforcement.',
         };
     }
 }

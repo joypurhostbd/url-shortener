@@ -16,6 +16,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->web(append: [
             EnsureRegistrationEnabled::class,
         ]);
+
+        $middleware->validateCsrfTokens(except: [
+            'webhooks/billing/*',
+        ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

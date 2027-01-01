@@ -7,6 +7,8 @@ namespace Modules\Link\Actions;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
+use Modules\Billing\Contracts\EntitlementChecker;
+use Modules\Billing\Enums\PlanQuota;
 use Modules\Core\Contracts\FeatureManager;
 use Modules\Core\Enums\Feature;
 use Modules\Domain\Contracts\DomainResolver;
@@ -30,11 +32,17 @@ final class CreateShortLinkAction
         private readonly CaptchaVerifier $captcha,
         private readonly SlugGenerator $slugGenerator,
         private readonly LinkRepository $links,
+        private readonly EntitlementChecker $entitlements,
     ) {}
 
     public function execute(CreateLinkData $data): LinkData
     {
         $isGuest = $data->userId === null;
+
+        if (! $isGuest) {
+            $currentCount = Link::query()->where('user_id', $data->userId)->count();
+            $this->entitlements->assertWithinQuota($data->userId, $data->workspaceId, PlanQuota::Links, $currentCount);
+        }
 
         if ($isGuest) {
             if ($this->features->enabled(Feature::PrivateMode) || ! $this->features->enabled(Feature::AnonymousShortening)) {

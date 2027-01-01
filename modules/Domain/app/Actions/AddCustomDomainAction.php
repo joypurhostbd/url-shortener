@@ -7,6 +7,9 @@ namespace Modules\Domain\Actions;
 use App\Models\User;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use Modules\Billing\Contracts\EntitlementChecker;
+use Modules\Billing\Enums\PlanFeature;
+use Modules\Billing\Enums\PlanQuota;
 use Modules\Core\Contracts\FeatureManager;
 use Modules\Core\Enums\Feature;
 use Modules\Domain\Enums\DnsVerificationMethod;
@@ -17,6 +20,7 @@ final class AddCustomDomainAction
 {
     public function __construct(
         private readonly FeatureManager $features,
+        private readonly EntitlementChecker $entitlements,
     ) {}
 
     public function execute(
@@ -31,6 +35,14 @@ final class AddCustomDomainAction
                 'host' => 'Custom domains are currently disabled by the administrator.',
             ]);
         }
+
+        $this->entitlements->assertFeatureEnabled($user->id, $workspaceId, PlanFeature::CustomDomains);
+        $this->entitlements->assertWithinQuota(
+            $user->id,
+            $workspaceId,
+            PlanQuota::CustomDomains,
+            Domain::query()->where('user_id', $user->id)->where('is_system', false)->count(),
+        );
 
         $host = Domain::normalizeHost($rawHost);
 

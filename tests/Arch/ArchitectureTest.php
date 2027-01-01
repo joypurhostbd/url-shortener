@@ -14,6 +14,7 @@ $modules = [
     'Pixel',
     'Splash',
     'Campaign',
+    'Billing',
 ];
 
 arch('no debug helpers left in application or modules')

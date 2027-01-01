@@ -6,11 +6,18 @@ namespace Modules\Campaign\Actions;
 
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
+use Modules\Billing\Contracts\EntitlementChecker;
+use Modules\Billing\Enums\PlanFeature;
+use Modules\Billing\Enums\PlanQuota;
 use Modules\Campaign\Enums\RotatorMode;
 use Modules\Campaign\Models\Campaign;
 
 final class CreateCampaignAction
 {
+    public function __construct(
+        private readonly EntitlementChecker $entitlements,
+    ) {}
+
     public function execute(
         User $user,
         string $name,
@@ -21,6 +28,14 @@ final class CreateCampaignAction
         RotatorMode $rotatorMode = RotatorMode::Sequential,
         ?int $workspaceId = null,
     ): Campaign {
+        $this->entitlements->assertFeatureEnabled($user->id, $workspaceId, PlanFeature::Campaigns);
+        $this->entitlements->assertWithinQuota(
+            $user->id,
+            $workspaceId,
+            PlanQuota::Campaigns,
+            Campaign::query()->where('user_id', $user->id)->count(),
+        );
+
         $normalized = strtolower(trim($slug));
 
         if (preg_match('/^[a-z0-9][a-z0-9_-]{1,98}[a-z0-9]$/', $normalized) !== 1) {

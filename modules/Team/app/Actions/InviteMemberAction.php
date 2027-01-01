@@ -7,15 +7,20 @@ namespace Modules\Team\Actions;
 use App\Models\User;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\ValidationException;
+use Modules\Billing\Contracts\EntitlementChecker;
+use Modules\Billing\Enums\PlanFeature;
+use Modules\Billing\Enums\PlanQuota;
 use Modules\Team\Contracts\WorkspaceContext;
 use Modules\Team\Enums\WorkspacePermission;
 use Modules\Team\Enums\WorkspaceRole;
 use Modules\Team\Models\WorkspaceInvitation;
+use Modules\Team\Models\WorkspaceMember;
 
 final class InviteMemberAction
 {
     public function __construct(
         private readonly WorkspaceContext $context,
+        private readonly EntitlementChecker $entitlements,
     ) {}
 
     /**
@@ -30,6 +35,14 @@ final class InviteMemberAction
         if (! $this->context->canPerform($actor, $workspaceId, WorkspacePermission::ManageTeam)) {
             throw new AuthorizationException('You do not have permission to invite members to this workspace.');
         }
+
+        $this->entitlements->assertFeatureEnabled($actor->id, $workspaceId, PlanFeature::TeamWorkspaces);
+        $this->entitlements->assertWithinQuota(
+            $actor->id,
+            $workspaceId,
+            PlanQuota::TeamMembers,
+            WorkspaceMember::query()->where('workspace_id', $workspaceId)->count(),
+        );
 
         if ($role === WorkspaceRole::Owner) {
             throw ValidationException::withMessages(['role' => 'Cannot invite directly as Owner.']);
