@@ -1,0 +1,11 @@
+{
+    "name": "System",
+    "alias": "system",
+    "description": "Hardened Web Installer, Ed25519-signed 1-Click Updater with pre-update backup and automatic rollback, and System Health diagnostics.",
+    "keywords": ["system", "installer", "updater", "ed25519", "health"],
+    "priority": 1,
+    "providers": [
+        "Modules\\System\\Providers\\SystemServiceProvider"
+    ],
+    "files": []
+}

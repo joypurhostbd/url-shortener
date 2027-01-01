@@ -40,6 +40,7 @@ return [
         'flux',
         'forgot-password',
         'help',
+        'install',
         'integrations',
         'invitations',
         'invoices',

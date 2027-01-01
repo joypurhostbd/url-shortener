@@ -22,6 +22,7 @@ $modules = [
     'Localization',
     'Appearance',
     'Cms',
+    'System',
 ];
 
 arch('no debug helpers left in application or modules')

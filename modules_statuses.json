@@ -17,5 +17,6 @@
     "AiCopilot": true,
     "Localization": true,
     "Appearance": true,
-    "Cms": true
+    "Cms": true,
+    "System": true
 }
