@@ -1,0 +1,30 @@
+{
+    "name": "joypurhost/biopage",
+    "description": "",
+    "authors": [
+        {
+            "name": "JoypurHost Engineering",
+            "email": "dev@joypurhost.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\BioPage\\": "app/",
+            "Modules\\BioPage\\Database\\Factories\\": "database/factories/",
+            "Modules\\BioPage\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\BioPage\\Tests\\": "tests/"
+        }
+    }
+}

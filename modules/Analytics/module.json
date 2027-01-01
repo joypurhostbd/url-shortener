@@ -1,0 +1,15 @@
+{
+    "name": "Analytics",
+    "alias": "analytics",
+    "description": "Polymorphic queued click, scan, and view analytics with GeoIP, device detection, daily rollups, and CSV export.",
+    "keywords": [
+        "analytics",
+        "geoip",
+        "metrics"
+    ],
+    "priority": 1,
+    "providers": [
+        "Modules\\Analytics\\Providers\\AnalyticsServiceProvider"
+    ],
+    "files": []
+}

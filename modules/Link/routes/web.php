@@ -3,11 +3,18 @@
 declare(strict_types=1);
 
 use Illuminate\Support\Facades\Route;
+use Modules\Link\Http\Controllers\LinkAnalyticsController;
 use Modules\Link\Http\Controllers\RedirectController;
 use Modules\Link\Http\Controllers\UnlockLinkController;
 
 Route::middleware(['auth', 'verified'])->group(function (): void {
     Route::view('/links', 'link::manage')->name('links.index');
+    Route::get('/links/{publicId}/analytics', [LinkAnalyticsController::class, 'show'])
+        ->where('publicId', '[0-9A-HJKMNP-TV-Z]{26}')
+        ->name('links.analytics');
+    Route::get('/links/{publicId}/analytics/export', [LinkAnalyticsController::class, 'export'])
+        ->where('publicId', '[0-9A-HJKMNP-TV-Z]{26}')
+        ->name('links.analytics.export');
 });
 
 Route::get('/l/{publicId}/unlock', [UnlockLinkController::class, 'show'])

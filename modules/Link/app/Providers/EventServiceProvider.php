@@ -7,6 +7,7 @@ namespace Modules\Link\Providers;
 use Illuminate\Foundation\Support\Providers\EventServiceProvider as ServiceProvider;
 use Modules\Link\Events\LinkClicked;
 use Modules\Link\Listeners\IncrementLinkClickCount;
+use Modules\Link\Listeners\RecordLinkAnalyticsHit;
 
 class EventServiceProvider extends ServiceProvider
 {
@@ -16,6 +17,7 @@ class EventServiceProvider extends ServiceProvider
     protected $listen = [
         LinkClicked::class => [
             IncrementLinkClickCount::class,
+            RecordLinkAnalyticsHit::class,
         ],
     ];
 

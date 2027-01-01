@@ -7,7 +7,7 @@
         "url-shortener",
         "redirect"
     ],
-    "priority": 3,
+    "priority": 99,
     "providers": [
         "Modules\\Link\\Providers\\LinkServiceProvider"
     ],

@@ -18,9 +18,11 @@ return [
 
     'reserved_slugs' => [
         'admin',
+        'analytics',
         'api',
         'assets',
         'bio',
+        'bio-pages',
         'build',
         'confirm-password',
         'dashboard',
@@ -35,7 +37,9 @@ return [
         'login',
         'logout',
         'password',
+        'q',
         'qr',
+        'qr-codes',
         'register',
         'reset-password',
         'robots.txt',

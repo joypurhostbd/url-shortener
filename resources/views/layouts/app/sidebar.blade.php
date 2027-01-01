@@ -19,6 +19,14 @@
                     <flux:sidebar.item icon="link" :href="route('links.index')" :current="request()->routeIs('links.*')" wire:navigate>
                         {{ __('Short Links') }}
                     </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="qr-code" :href="route('qr.index')" :current="request()->routeIs('qr.*')" wire:navigate>
+                        {{ __('QR Codes') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="identification" :href="route('bio.index')" :current="request()->routeIs('bio.*')" wire:navigate>
+                        {{ __('Bio Pages') }}
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

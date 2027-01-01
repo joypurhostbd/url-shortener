@@ -1,0 +1,15 @@
+{
+    "name": "BioPage",
+    "alias": "biopage",
+    "description": "Link-in-Bio profile builder with customizable themes, modular widget blocks, live preview, and traffic tracking.",
+    "keywords": [
+        "bio-page",
+        "link-in-bio",
+        "profile"
+    ],
+    "priority": 4,
+    "providers": [
+        "Modules\\BioPage\\Providers\\BioPageServiceProvider"
+    ],
+    "files": []
+}

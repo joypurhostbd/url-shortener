@@ -1,0 +1,15 @@
+{
+    "name": "QrCode",
+    "alias": "qrcode",
+    "description": "Advanced customizable QR code generator with 9 payload types, logo embedding, dynamic scan tracking, and SVG/PNG export.",
+    "keywords": [
+        "qr-code",
+        "generator",
+        "analytics"
+    ],
+    "priority": 4,
+    "providers": [
+        "Modules\\QrCode\\Providers\\QrCodeServiceProvider"
+    ],
+    "files": []
+}

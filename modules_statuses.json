@@ -2,5 +2,8 @@
     "Core": true,
     "Domain": true,
     "Moderation": true,
-    "Link": true
+    "Link": true,
+    "Analytics": true,
+    "QrCode": true,
+    "BioPage": true
 }

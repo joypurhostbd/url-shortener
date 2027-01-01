@@ -1,0 +1,30 @@
+{
+    "name": "joypurhost/qrcode",
+    "description": "",
+    "authors": [
+        {
+            "name": "JoypurHost Engineering",
+            "email": "dev@joypurhost.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\QrCode\\": "app/",
+            "Modules\\QrCode\\Database\\Factories\\": "database/factories/",
+            "Modules\\QrCode\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\QrCode\\Tests\\": "tests/"
+        }
+    }
+}

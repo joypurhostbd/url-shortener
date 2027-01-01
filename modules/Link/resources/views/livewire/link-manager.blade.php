@@ -152,6 +152,14 @@
                         <div class="flex items-center gap-2 flex-wrap shrink-0">
                             <span class="text-xs font-medium text-zinc-600 dark:text-zinc-300 px-2">{{ number_format($link->clicks_count) }} clicks</span>
                             <flux:button
+                                size="sm"
+                                variant="ghost"
+                                :href="route('links.analytics', ['publicId' => $link->public_id])"
+                                wire:navigate
+                            >
+                                Stats
+                            </flux:button>
+                            <flux:button
                                 type="button"
                                 size="sm"
                                 variant="ghost"
