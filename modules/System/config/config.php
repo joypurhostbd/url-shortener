@@ -48,4 +48,19 @@ return [
             'public/storage/',
         ],
     ],
+
+    'git' => [
+        'strategy' => env('SYSTEM_GIT_DEPLOY_STRATEGY', 'in_place'),
+        'base_path' => env('SYSTEM_GIT_BASE_PATH', ''),
+        'key_dir' => env('SYSTEM_GIT_KEY_DIR', storage_path('app/private/git-deploy')),
+        'allowed_hosts' => array_values(array_filter(array_map(
+            static fn (string $h): string => strtolower(trim($h)),
+            explode(',', (string) env('SYSTEM_GIT_ALLOWED_HOSTS', '')),
+        ))),
+        'keep_releases' => (int) env('SYSTEM_GIT_KEEP_RELEASES', 5),
+        'command_timeout' => (int) env('SYSTEM_GIT_COMMAND_TIMEOUT', 600),
+        'min_free_bytes' => (int) env('SYSTEM_GIT_MIN_FREE_BYTES', 52428800),
+        'composer_bin' => env('SYSTEM_GIT_COMPOSER_BIN', 'composer'),
+        'npm_bin' => env('SYSTEM_GIT_NPM_BIN', 'npm'),
+    ],
 ];

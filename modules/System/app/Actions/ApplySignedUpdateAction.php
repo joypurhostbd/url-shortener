@@ -17,6 +17,7 @@ use Modules\System\Contracts\ReleaseVerifier;
 use Modules\System\Data\ReleaseManifestData;
 use Modules\System\Enums\UpdateStatus;
 use Modules\System\Models\SystemUpdateLog;
+use Modules\System\Services\GitDeploymentOrchestrator;
 use Modules\System\Services\SystemBackupService;
 use Modules\System\Services\SystemVersionResolver;
 use RuntimeException;
@@ -48,7 +49,7 @@ final class ApplySignedUpdateAction
             throw new AuthorizationException('Only Super Admins are authorized to apply system updates.');
         }
 
-        $lock = Cache::lock('system:update:lock', 600);
+        $lock = Cache::lock(GitDeploymentOrchestrator::LOCK_KEY, 600);
         if (! $lock->get()) {
             throw new RuntimeException('Another system update is currently in progress.');
         }

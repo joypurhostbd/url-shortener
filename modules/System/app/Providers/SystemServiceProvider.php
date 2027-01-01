@@ -5,14 +5,21 @@ declare(strict_types=1);
 namespace Modules\System\Providers;
 
 use Illuminate\Support\ServiceProvider;
+use Modules\System\Console\Commands\GitDeployCommand;
+use Modules\System\Console\Commands\GitRollbackCommand;
+use Modules\System\Console\Commands\GitStatusCommand;
 use Modules\System\Console\Commands\InstallLockCommand;
 use Modules\System\Console\Commands\SignReleaseCommand;
 use Modules\System\Contracts\ArchiveExtractor;
 use Modules\System\Contracts\EnvironmentWriter;
+use Modules\System\Contracts\GitEngine;
+use Modules\System\Contracts\ProcessRunner;
 use Modules\System\Contracts\ReleaseVerifier;
 use Modules\System\Services\Ed25519ReleaseVerifier;
+use Modules\System\Services\ProcessGitEngine;
 use Modules\System\Services\SafeEnvWriter;
 use Modules\System\Services\SafeZipArchiveExtractor;
+use Modules\System\Services\SymfonyProcessRunner;
 
 class SystemServiceProvider extends ServiceProvider
 {
@@ -38,6 +45,9 @@ class SystemServiceProvider extends ServiceProvider
             $this->commands([
                 SignReleaseCommand::class,
                 InstallLockCommand::class,
+                GitStatusCommand::class,
+                GitDeployCommand::class,
+                GitRollbackCommand::class,
             ]);
         }
     }
@@ -50,5 +60,7 @@ class SystemServiceProvider extends ServiceProvider
         $this->app->singleton(EnvironmentWriter::class, SafeEnvWriter::class);
         $this->app->singleton(ReleaseVerifier::class, Ed25519ReleaseVerifier::class);
         $this->app->singleton(ArchiveExtractor::class, SafeZipArchiveExtractor::class);
+        $this->app->singleton(ProcessRunner::class, SymfonyProcessRunner::class);
+        $this->app->singleton(GitEngine::class, ProcessGitEngine::class);
     }
 }

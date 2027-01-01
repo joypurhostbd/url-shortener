@@ -80,10 +80,10 @@
             "@test"
         ],
         "analyse": [
-            "phpstan analyse"
+            "phpstan analyse --memory-limit=1G"
         ],
         "types:check": [
-            "phpstan analyse"
+            "phpstan analyse --memory-limit=1G"
         ],
         "check": [
             "@test"

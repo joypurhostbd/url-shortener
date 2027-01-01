@@ -15,5 +15,11 @@ class RouteServiceProvider extends ServiceProvider
         if (is_file($webRoutes)) {
             Route::middleware('web')->group($webRoutes);
         }
+
+        // Stateless webhook routes (no session/CSRF/locale middleware overhead)
+        $webhookRoutes = module_path('System', 'routes/webhooks.php');
+        if (is_file($webhookRoutes)) {
+            Route::group([], $webhookRoutes);
+        }
     }
 }

@@ -6,6 +6,7 @@ namespace Modules\System\Filament;
 
 use Filament\Contracts\Plugin;
 use Filament\Panel;
+use Modules\System\Filament\Pages\GitDeploymentsPage;
 use Modules\System\Filament\Pages\SystemHealthPage;
 use Modules\System\Filament\Pages\SystemUpdaterPage;
 
@@ -21,6 +22,7 @@ class SystemFilamentPlugin implements Plugin
         $panel->pages([
             SystemHealthPage::class,
             SystemUpdaterPage::class,
+            GitDeploymentsPage::class,
         ]);
     }
 
