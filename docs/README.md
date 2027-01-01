@@ -25,6 +25,9 @@ Welcome to the engineering and operations documentation for **JoypurHost URL Sho
 - [Domain Module](modules/domain.md) — System domains and Redis-cached host resolution
 - [Moderation Module](modules/moderation.md) — URL safety, SSRF guard, blacklist rules, and Captcha strategy
 - [Link Module](modules/link.md) — Short links, redirect engine, password protection, and anonymous history
+- [Analytics Module](modules/analytics.md) — Queued polymorphic hit ingestion, GeoIP, UA parsing, rollups, and CSV export
+- [QrCode Module](modules/qr-code.md) — 9-type customizable QR generator, logo embedding, dynamic scan tracking, SVG/PNG export
+- [BioPage Module](modules/bio-page.md) — Link-in-Bio profiles, 8 widget blocks, theme builder, `/@slug` public pages
 
 ### Setup & Operations
 - [Local Development Guide](setup/local-development.md) — Herd, DBngin MariaDB/Redis, seeding, and testing

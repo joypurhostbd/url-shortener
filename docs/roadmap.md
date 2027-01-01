@@ -8,7 +8,7 @@
 |---|---|---|
 | **Phase 0** | Laravel 13 skeleton, modular monolith infra, `Core` module (settings/flags), auth, roles, Filament 5 admin shell, Redis, CI, docs, Git | **Verified** |
 | **Phase 1** | Core Link Shortener, redirect engine, password/expiry, system domains, anonymous shortening & last-10 history, URL validation/blacklist, Captcha, Private Service mode | **Verified** |
-| **Phase 2** | Click analytics ingestion (queued), GeoIP/Device parsing, daily rollups & charts, Advanced QR Generator, Bio Profile / Link in Bio | Planned |
+| **Phase 2** | Click analytics ingestion (queued), GeoIP/Device parsing, daily rollups & charts, Advanced QR Generator, Bio Profile / Link in Bio | **Verified** |
 | **Phase 3** | Workspaces & Teams, Custom Domains (DNS verification), Campaigns & Link Rotator, Geo/Device Targeting, Custom Params & UTMs, Splash & Overlay & Media Pages, Pixel Tracking | Planned |
 | **Phase 4** | SaaS Plans, feature/quota enforcement, Invoices, PayPal, bKash (tokenized), Bank Transfer (manual approval), verified idempotent webhooks | Planned |
 | **Phase 5** | Developer REST API v1 + OpenAPI docs, Slack slash commands, Zapier REST hooks, outgoing webhooks, WordPress plugin, AI Copilot (metered credits), Social Logins | Planned |
@@ -24,8 +24,8 @@ Status legend: `Planned` · `In Progress` · `Done` · `Verified`
 | # | Feature | Target Module(s) | Phase | Status |
 |---|---|---|---|---|
 | 1 | AI Copilot (OpenAI / Gemini / Claude, credits & rate limits) | `AiCopilot`, `Billing` | 5 | Planned |
-| 2 | Bio Profile / Link in Bio Generator | `BioPage`, `Analytics` | 2 | Planned |
-| 3 | Advanced QR Generator (types, colors, logo, shapes, scan stats) | `QrCode`, `Analytics` | 2 | Planned |
+| 2 | Bio Profile / Link in Bio Generator | `BioPage`, `Analytics` | 2 | Verified |
+| 3 | Advanced QR Generator (types, colors, logo, shapes, scan stats) | `QrCode`, `Analytics` | 2 | Verified |
 | 4 | SaaS Billing (PayPal, bKash, Bank Transfer) | `Billing` | 4 | Planned |
 | 5 | Team Feature (workspaces, invites, roles) | `Team`, `Core` | 3 | Planned |
 | 6 | Custom Domains (user + admin domain pools, DNS verify) | `Domain` | 1, 3 | In Progress |

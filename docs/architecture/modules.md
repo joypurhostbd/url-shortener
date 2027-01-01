@@ -10,16 +10,16 @@ All modules reside under `modules/<StudlyName>/` with root PSR-4 namespace `Modu
 | **Domain** | Active (Phase 1) | `domains` | `DomainResolver` | `Modules\Domain\Filament\DomainFilamentPlugin` |
 | **Moderation** | Active (Phase 1) | `blacklist_rules` | `UrlSafetyChecker`, `CaptchaVerifier` | `Modules\Moderation\Filament\ModerationFilamentPlugin` |
 | **Link** | Active (Phase 1) | `links` | `SlugGenerator`, `LinkRepository` | `Modules\Link\Filament\LinkFilamentPlugin` |
+| **Analytics** | Active (Phase 2) | `analytics_hits`, `analytics_daily_stats` | `AnalyticsRecorder`, `AnalyticsReader`, `GeoIpResolver`, `UserAgentParser` | `Modules\Analytics\Filament\AnalyticsFilamentPlugin` |
+| **QrCode** | Active (Phase 2) | `qr_codes` | `QrRenderer` | `Modules\QrCode\Filament\QrCodeFilamentPlugin` |
+| **BioPage** | Active (Phase 2) | `bio_pages`, `bio_blocks` | — (Actions & Policy) | `Modules\BioPage\Filament\BioPageFilamentPlugin` |
 
-## Planned Modules (Phases 2–7)
+## Planned Modules (Phases 3–7)
 
 | Module | Phase | Primary Responsibilities |
 |---|---|---|
 | **Domain** (Phase 3 expansion) | 3 | User custom domains, DNS TXT/CNAME verification |
 | **Link** (Phase 3 expansion) | 3 | Geo/device targeting rules, rotator, UTMs |
-| **Analytics** | 2 | Queued click/scan ingestion, bot filtering, GeoIP (MaxMind), device/browser/OS detection, daily rollups, CSV export |
-| **QrCode** | 2 | Multi-type QR codes, colors/logo/shapes, dynamic short-link QR, scan tracking, PNG/SVG/PDF export |
-| **BioPage** | 2 | Link-in-bio profiles, modular widget blocks, themes/colors, custom slug/domain, traffic analytics |
 | **Team** | 3 | Workspaces, invitations, team roles (owner/admin/editor/viewer), workspace switcher |
 | **Campaign** | 3 | Link groups, public campaign landing pages, aggregated analytics, rotator links |
 | **Splash** | 3 | Custom splash pages, CTA overlays, media auto-pages (YouTube, Vimeo, TikTok, etc.) |

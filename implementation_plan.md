@@ -1,235 +1,221 @@
-# Implementation Plan: Phase 1 — Core Link Shortener, System Domains & Moderation
+# Implementation Plan: Phase 2 — Analytics, Advanced QR Generator & Bio Pages
 
-> **Status:** Approved · **Date:** 2027-01-01 · **Phase:** 1 of 7 · **Repo root:** `D:\url-shortener`
+> **Status:** Approved · **Date:** 2027-01-01 · **Phase:** 2 of 7 · **Repo root:** `D:\url-shortener`
 
 ---
 
 ## 1. Objective
 
-- **User request:** Implement Phase 1 of the JoypurHost URL Shortener SaaS using strict Laravel 13 Modular Monolith architecture, SOLID principles, zero duplicate code, dynamic relational design, and full verification.
-- **Current behavior (Phase 0 Verified):** Laravel 13.49.0 + PHP 8.6.1 host shell with Fortify auth, Livewire 4 + Flux 2, Filament 5 `/admin`, `modules/Core` (cached encrypted settings & feature flags), MariaDB 12.3.2, Redis (Predis), Larastan Level 7, Pint, and 55/55 passing Pest + Arch tests. No link shortening, domain management, or URL moderation exists yet.
-- **Desired behavior (Phase 1):**
-  1. Administrators manage system short domains (`modules/Domain`), URL blacklist rules & Captcha settings (`modules/Moderation`), and all shortened links (`modules/Link`) inside Filament 5 `/admin`.
-  2. Authenticated users shorten, customize (alias, domain, 301/302, password, expiry, click limit), manage, search, toggle, and delete their own links via a Livewire 4 + Flux 2 dashboard with strict ownership authorization.
-  3. Anonymous guests can shorten URLs on the homepage (when `Feature::AnonymousShortening` is on and `Feature::PrivateMode` is off), protected by rate limiting and optional Captcha (`reCAPTCHA v3` or `Cloudflare Turnstile`), and view their **last 10 shortened links** (when `Feature::AnonymousHistory` is on).
-  4. Visitors hitting `GET /{slug}` on any active system domain are served via a **Redis-cached redirect hot path** enforcing status, expiry, click caps, and password unlock, while emitting `LinkClicked` asynchronously (non-blocking click count increment + Phase 2 Analytics hook).
-  5. **Private Service Mode** (`Feature::PrivateMode`) and **Registration toggle** (`Feature::Registration`) are enforced server-side on registration and anonymous shortening.
+- **User request:** Implement Phase 2 of the JoypurHost URL Shortener SaaS — **Click/Scan/View Analytics**, **Advanced QR Generator**, and **Bio Profile / Link in Bio Generator** — preserving strict Laravel 13 Modular Monolith boundaries, zero duplicate code, SOLID principles, dynamic relational schema, and Larastan Level 7 quality gates.
+- **Current behavior (Phases 0 & 1 Verified):** `Core`, `Domain`, `Moderation`, and `Link` modules are active and verified (77/77 Pest tests, 0 PHPStan Level 7 errors, 0 Pint issues). `LinkClicked` events currently increment only a basic `clicks_count` counter with no geographic, device, referrer, or time-series analytics; no QR code or Bio Page capabilities exist.
+- **Desired behavior (Phase 2):**
+  1. **`modules/Analytics`:** Reusable, queued analytics engine capturing visits across **Links**, **QR Codes**, **Bio Pages** (and future Phase 3 **Campaigns** without schema rewrites). Performs bot filtering, GeoIP resolution (MaxMind GeoLite2-City with graceful offline fallback), device/OS/browser parsing (`matomo/device-detector`), daily rollups, interactive dashboards (7d/30d/90d charts + top breakdowns), and authorized CSV export.
+  2. **`modules/QrCode`:** Full QR generator supporting 9 types (`url`, `text`, `email`, `sms`, `phone`, `wifi`, `vcard`, `geo`, `event`), color & shape customization, validated logo embedding, PNG/SVG download, dynamic QR mode with scan tracking (`/q/{publicId}`), Livewire 4 builder with live SVG preview, and Filament 5 admin resource.
+  3. **`modules/BioPage`:** Link-in-Bio profile builder supporting custom slugs (`/@{slug}`), avatars, color/gradient themes, button styles, 8 modular widget block types (`link`, `social`, `heading`, `text`, `image`, `video`, `contact`, `divider`), block reordering, outbound click tracking (`/@{slug}/go/{blockPublicId}`), live mobile preview, SEO/OG metadata, and Filament 5 admin resource.
 
 ---
 
-## 2. Repository Findings (Verified)
+## 2. Repository & Package Findings (Verified)
 
 | Item | Finding | Confidence |
 |---|---|---|
-| Git state | Branch `main`, clean working tree (`b286c14`, `d7edeee`) | VERIFIED |
-| Active modules | `[Enabled] Core` (`modules/Core/`) | VERIFIED |
-| Auto-discovery | `App\Filament\Support\ModuleFilamentPluginDiscovery` auto-registers `Modules\{Name}\Filament\{Name}FilamentPlugin` | VERIFIED |
-| Autoloading | `wikimedia/composer-merge-plugin` auto-merges `modules/*/composer.json` | VERIFIED |
-| Host routes | `routes/web.php` (`/`, `/dashboard`), `routes/settings.php`, Fortify routes (`/login`, `/register`, etc.), Filament `/admin` | VERIFIED |
-| Host auth | Fortify (`config/fortify.php`, `CreateNewUser.php`) registers users; `User` has ULID `public_id`, `HasRoles`, `HasApiTokens` | VERIFIED |
-| Quality gates | Pint, Larastan Level 7 (`app/` + `modules/`), Pest 5 (`tests/` + `modules/*/tests/`) | VERIFIED |
+| Git state | Branch `main`, clean (`cc55d28`, 4 commits) | VERIFIED |
+| Active modules | `Core [0]`, `Domain [1]`, `Moderation [2]`, `Link [3]` | VERIFIED |
+| Existing hook | `Modules\Link\Events\LinkClicked` already emits `linkId`, `linkPublicId`, `domainId`, `ipAddress`, `userAgent`, `referer`, `clickedAtIso` | VERIFIED |
+| `endroid/qr-code` | Latest `6.4.2` (`php: ^8.5`), native GD SVG/PNG renderer, logo + color + round-block support | VERIFIED (Packagist) |
+| `matomo/device-detector` | Latest `6.6.0` (`php: ^7.2\|^8.0`), offline bot/device/OS/browser parser | VERIFIED (Packagist) |
+| `maxmind-db/reader` | Latest `v1.15.0` (`php: >=7.2`), offline `.mmdb` reader | VERIFIED (Packagist) |
+| `league/csv` | Already installed (`9.31.1`) via Filament for RFC-4180 CSV export | VERIFIED |
+| PHP extensions | `gd`, `mbstring`, `intl`, `zip` installed locally (no `imagick` required) | VERIFIED |
 
 ---
 
 ## User Review Required
 
 > [!IMPORTANT]
-> **Anonymous History Mechanism:** Anonymous last-10 URL history uses a randomly generated token stored in an `HttpOnly`, `SameSite=Lax` cookie, with only the **SHA-256 hash** stored in `links.anonymous_token`. No raw token is persisted in the database, and no PII/IP is required to display the guest's last 10 links.
-
-> [!WARNING]
-> **Catch-all Redirect Route Safety:** `GET /{slug}` matches single-segment short links at the root of the domain. To prevent collisions with application routes (`/login`, `/register`, `/dashboard`, `/admin`, `/settings`, `/up`, `/links`, `/l/*`, `/api/*`, `/livewire/*`), we enforce two layers of defense:
-> 1. The catch-all route is registered **last** via `RouteServiceProvider::booted()`.
-> 2. `config/link.php` defines a reserved-slug deny list validated on both custom alias creation and random slug generation.
+> **New Composer Dependencies (3 justified packages):**
+> 1. `endroid/qr-code` — QR rendering with custom colors, module rounding/shapes, labels, and logo embedding (native GD, no Imagick).
+> 2. `matomo/device-detector` — accurate offline bot filtering and device/OS/browser parsing without third-party API calls.
+> 3. `maxmind-db/reader` — offline MaxMind GeoLite2-City `.mmdb` lookups (country, state/region, city). When no `.mmdb` file is configured locally, it falls back cleanly to `Unknown` without throwing errors.
 
 > [!NOTE]
-> **Zero-Rewrite Forward Compatibility:** `domains` includes nullable `user_id` and `verified_at` columns (used in Phase 3 Custom Domains), and `LinkClicked` emits a typed domain event (consumed by Phase 2 `Analytics` without modifying `modules/Link`).
+> **Public URL Namespaces (Zero Route Collisions):**
+> - Short links: `GET /{slug}` (existing catch-all, lowest priority)
+> - Public Bio Profiles: `GET /@{slug}` and block click tracking `GET /@{slug}/go/{blockPublicId}`
+> - Public QR Scan & Share: `GET /q/{publicId}`
+> - Reserved slugs list in `modules/Link/config/config.php` will include `'q'`, `'qr-codes'`, `'bio-pages'`, and `'analytics'`.
+
+> [!NOTE]
+> **Privacy-First Visitor Uniqueness:** Raw visitor IP addresses are NOT persisted in `analytics_hits`. Instead, a daily salted SHA-256 hash (`hash_hmac('sha256', $date.'|'.$ip.'|'.$ua, config('app.key'))`) identifies unique daily visitors while keeping the database GDPR/privacy-clean.
 
 ---
 
 ## 3. Scope
 
-### In Scope (Phase 1)
-1. **`modules/Domain`**: `domains` table, `DomainStatus` enum, `DomainData` DTO, `DomainResolver` contract + Redis-cached repository, `SystemDomainSeeder` (derived dynamically from `config('app.url')`), `DomainFilamentPlugin` + `DomainResource`.
-2. **`modules/Moderation`**: `blacklist_rules` table, `BlacklistRuleType` & `CaptchaDriver` enums, `UrlSafetyChecker` contract + SSRF/scheme/blacklist implementation (cached), `CaptchaVerifier` strategy (`NullCaptchaVerifier`, `RecaptchaV3Verifier`, `TurnstileVerifier`), `ModerationFilamentPlugin` + `BlacklistRuleResource` + `ManageModerationSettings` page.
-3. **`modules/Link`**: `links` table, `LinkStatus` & `RedirectType` enums, DTOs (`CreateLinkData`, `UpdateLinkData`, `LinkData`, `RedirectResolution`), `SlugGenerator` contract + `RandomBase62SlugGenerator`, `LinkRepository` contract + `CachedEloquentLinkRepository`, Actions (`CreateShortLinkAction`, `UpdateShortLinkAction`, `DeleteShortLinkAction`, `ResolveRedirectAction`), `LinkPolicy`, Events (`LinkCreated`, `LinkClicked`) + queued `IncrementLinkClickCount` listener, `RedirectController` + password unlock flow (`/l/{publicId}/unlock`), `LinkFilamentPlugin` + `LinkResource`.
-4. **User & Guest UI (Livewire 4 + Flux 2)**:
-   - Public homepage (`/`) with JoypurHost URL shortener hero, live shortener widget, optional Captcha integration, and Anonymous Last-10 History list.
-   - Authenticated dashboard & `/links` Livewire Link Manager (create, search, filter, copy, edit, toggle status, delete) + clean sidebar navigation.
-5. **Host Feature Flag Enforcement**:
-   - Enforce `Feature::PrivateMode` and `Feature::Registration` on `/register` (middleware + view guards) and anonymous shortening.
+### In Scope (Phase 2)
+1. Install `endroid/qr-code`, `matomo/device-detector`, `maxmind-db/reader`.
+2. **`modules/Analytics`**: `analytics_hits` + `analytics_daily_stats` tables, `AnalyticsSubjectType` enum, `TrackHitData` & summary DTOs, `AnalyticsRecorder` & `AnalyticsReader` contracts, `GeoIpResolver` (`MaxMindGeoIpResolver`), `UserAgentParser` (`MatomoUserAgentParser`), queued `RecordAnalyticsHitJob`, reusable Livewire `SubjectStats` component + CSV export controller, `AnalyticsFilamentPlugin` + `PlatformTrafficWidget`. Wire `LinkClicked` listener cleanly in `modules/Link` to call `AnalyticsRecorder`.
+3. **`modules/QrCode`**: `qr_codes` table, `QrType` / `QrErrorCorrection` / `QrBlockShape` enums, `QrPayloadBuilder` (9 types), `EndroidQrRenderer` (SVG/PNG + colors + shapes + logo), `CreateQrCodeAction` / `UpdateQrCodeAction` / `DeleteQrCodeAction`, `QrCodePolicy`, `QrScanController` (`/q/{publicId}`), `QrDownloadController` (`/qr-codes/{publicId}/download/{format}`), Livewire `QrCodeManager` (`/qr-codes`), `QrCodeFilamentPlugin` + `QrCodeResource`.
+4. **`modules/BioPage`**: `bio_pages` + `bio_blocks` tables, `BioBlockType` / `BioButtonStyle` enums, `BioThemeData` DTO, Actions (`CreateBioPageAction`, `UpdateBioPageAction`, `DeleteBioPageAction`, `SaveBioBlockAction`, `ReorderBioBlocksAction`), `BioPagePolicy`, `PublicBioController` (`/@{slug}` & `/@{slug}/go/{blockPublicId}`), Livewire `BioPageManager` (`/bio-pages`) + `BioPageEditor` (`/bio-pages/{publicId}/edit`), `BioPageFilamentPlugin` + `BioPageResource`.
+5. **Host Integration & Navigation**:
+   - Add `QR Codes` and `Bio Pages` to authenticated sidebar (`resources/views/layouts/app/sidebar.blade.php`), and add an `Analytics` button on each link row in `LinkManager` (`/links/{publicId}/analytics`).
+   - Run `php artisan storage:link` documentation/support for uploaded QR logos and Bio avatars (strictly validated image MIME/size).
 6. **Tests & Living Docs**:
-   - Unit, Feature, Livewire, Policy (cross-user isolation), Redirect, Moderation/SSRF/Captcha, Domain resolver, and expanded Arch boundary tests.
-   - Update `docs/roadmap.md`, `docs/progress-log.md`, `docs/architecture/modules.md`, `CHANGELOG.md`, and create `docs/modules/domain.md`, `docs/modules/moderation.md`, `docs/modules/link.md`.
+   - Comprehensive tests for `Analytics`, `QrCode`, `BioPage`, cross-user `403` isolation policies, Filament admin resources, and expanded `tests/Arch/ArchitectureTest.php` covering all 7 modules!
+   - Create `docs/modules/{analytics,qr-code,bio-page}.md`; update `docs/roadmap.md`, `docs/progress-log.md`, `docs/architecture/modules.md`, `docs/README.md`, and `CHANGELOG.md`.
 
-### Out of Scope (Deferred to Later Phases)
-- Detailed click analytics tables, GeoIP, device parsing, charts (Phase 2).
-- QR codes & Bio Pages (Phase 2).
-- Workspaces/Teams, user-owned Custom Domains & DNS verification, Campaigns, Rotator, Splash/Overlays, Pixels, UTM builder (Phase 3).
-- SaaS Billing / plan quotas (Phase 4).
-- REST API v1 & Integrations (Phase 5).
+### Out of Scope (Deferred to Phases 3–7)
+- Teams/Workspaces, user Custom Domains on Bio pages (schema includes nullable `domain_id` for Phase 3), Campaigns & Rotator, Geo/Device redirect rules, Splash/Overlays, Pixels (Phase 3).
+- SaaS plan limits/billing (Phase 4).
+- PDF QR export & AI Bio generation (Phase 5 AI Copilot).
 
 ---
 
-## 4. Module Dependency Diagram
+## 4. Module Dependency Graph (Strictly Acyclic DAG)
 
 ```mermaid
 flowchart LR
-    HOST["app/ (Host Shell)"] --> CORE["modules/Core"]
-    HOST --> LINK_C["Link Contracts"]
-    DOMAIN["modules/Domain"] --> CORE
-    MOD["modules/Moderation"] --> CORE
-    MOD -- "DomainResolver contract (loop guard)" --> DOMAIN
-    LINK["modules/Link"] --> CORE
-    LINK -- "DomainResolver contract" --> DOMAIN
-    LINK -- "UrlSafetyChecker & CaptchaVerifier contracts" --> MOD
-    LINK -. "LinkClicked event (Queue)" .-> P2["Phase 2: Analytics (Future)"]
+    CORE["Core [0]"]
+    ANALYTICS["Analytics [1]"] --> CORE
+    DOMAIN["Domain [1]"] --> CORE
+    MOD["Moderation [2]"] --> CORE
+    MOD --> DOMAIN
+    LINK["Link [3]"] --> CORE
+    LINK --> DOMAIN
+    LINK --> MOD
+    LINK -- "AnalyticsRecorder contract" --> ANALYTICS
+    QR["QrCode [4]"] --> CORE
+    QR --> DOMAIN
+    QR --> MOD
+    QR -- "AnalyticsRecorder & Reader" --> ANALYTICS
+    QR -- "CreateShortLinkAction (dynamic QR)" --> LINK
+    BIO["BioPage [4]"] --> CORE
+    BIO --> DOMAIN
+    BIO --> MOD
+    BIO -- "AnalyticsRecorder & Reader" --> ANALYTICS
 ```
 
-- Strictly acyclic dependency graph (DAG): `Core` ← `Domain` ← `Moderation` ← `Link`.
+- **Zero circular dependencies.**
+- **Zero duplicate analytics code:** One `Analytics` module + one reusable `analytics::subject-stats` Livewire component powers Links, QR Codes, Bio Pages, and future Phase 3 Campaigns.
 - **Zero cross-module Eloquent model imports**, enforced by `tests/Arch/ArchitectureTest.php`.
 
 ---
 
 ## 5. Proposed Changes
 
-### 5.1 Module: `modules/Domain`
+### 5.1 Dependencies & Module Scaffolding
+
+| Step | Target | Change | Reason | Risk |
+|---|---|---|---|---|
+| 1 | `composer.json` | Install `endroid/qr-code`, `matomo/device-detector`, `maxmind-db/reader` | QR rendering, UA/bot parsing, GeoIP | Low |
+| 2 | `modules/{Analytics,QrCode,BioPage}` | Scaffold via `module:make Analytics QrCode BioPage`, clean unused boilerplate | Modular structure | Low |
+
+### 5.2 Module: `modules/Analytics`
 
 | Step | Path | Change | Purpose | Risk |
 |---|---|---|---|---|
-| 1 | `modules/Domain/` | Scaffold via `module:make Domain`, clean unused boilerplate | Module structure | Low |
-| 2 | `modules/Domain/database/migrations/*_create_domains_table.php` | Create `domains` (`id`, `public_id` ULID, `host` unique, `scheme`, `is_system`, `is_default`, `status`, `user_id` nullable FK, `root_redirect_url`, `not_found_redirect_url`, `verified_at`, timestamps) | Dynamic relational schema (Phase 3 ready) | Low |
-| 3 | `modules/Domain/app/Enums/DomainStatus.php` | Backed enum: `Active`, `PendingVerification`, `Disabled` | Zero magic strings | Low |
-| 4 | `modules/Domain/app/Data/DomainData.php` | Readonly DTO with `baseUrl()` and `shortUrl(string $slug)` helpers | Cross-module contract data | Low |
-| 5 | `modules/Domain/app/Contracts/DomainResolver.php` | Contract: `resolveByHost`, `resolveById`, `defaultDomain`, `activeSystemDomains`, `invalidateCache` | Decoupled domain lookups | Low |
-| 6 | `modules/Domain/app/Models/Domain.php` + `CachedEloquentDomainResolver.php` | Internal model (auto-ULID, lowercase host normalization, single-default invariant) + Redis-cached resolver | Fast redirect hot path | Low |
-| 7 | `modules/Domain/database/seeders/SystemDomainSeeder.php` | Idempotently seeds default system domain from `config('app.url')` | Zero hardcoded domains | Low |
-| 8 | `modules/Domain/app/Filament/DomainFilamentPlugin.php` + `Resources/DomainResource.php` | Filament 5 CRUD for system domains (auto-discovered by `ModuleFilamentPluginDiscovery`) | Admin domain management | Low |
+| 3 | `modules/Analytics/database/migrations/*_create_analytics_tables.php` | Create `analytics_hits` and `analytics_daily_stats` with composite indexes | Scalable append-only hits + fast rollups | Low |
+| 4 | `modules/Analytics/app/Enums/AnalyticsSubjectType.php` | Backed enum: `Link`, `QrCode`, `BioPage`, `Campaign` | Polymorphic type safety | Low |
+| 5 | `modules/Analytics/app/Data/*` | Readonly DTOs: `TrackHitData`, `GeoLocationData`, `DeviceInfoData`, `AnalyticsSummaryData`, `DailyStatPoint`, `BreakdownItem` | Clean cross-module contracts | Low |
+| 6 | `modules/Analytics/app/Contracts/*` | `AnalyticsRecorder`, `AnalyticsReader`, `GeoIpResolver`, `UserAgentParser` | SOLID DIP + testability | Low |
+| 7 | `modules/Analytics/app/Services/*` | `MaxMindGeoIpResolver` (graceful fallback), `MatomoUserAgentParser`, `QueuedAnalyticsRecorder`, `EloquentAnalyticsReader` | Core analytics engine | Low |
+| 8 | `modules/Analytics/app/Jobs/RecordAnalyticsHitJob.php` | Queued job: parses GeoIP + UA, computes daily salted `visitor_hash`, inserts `analytics_hits`, atomically upserts `analytics_daily_stats` | Non-blocking hit ingestion | Low |
+| 9 | `modules/Analytics/app/Livewire/SubjectStats.php` + Blade + CSV Export Controller | Reusable analytics dashboard (`7d`/`30d`/`90d` filter, SVG daily chart, country/device/browser/OS/referrer tables, CSV download) | Zero duplicate analytics UI | Low |
+| 10 | `modules/Analytics/app/Filament/*` | `AnalyticsFilamentPlugin` + `PlatformTrafficWidget` (7-day hits KPIs on `/admin`) | Admin visibility | Low |
+| 11 | `modules/Link/app/Listeners/RecordLinkAnalyticsHit.php` + `LinkAnalyticsController` | Listens to existing `LinkClicked` event and calls `AnalyticsRecorder::record()`; adds `/links/{publicId}/analytics` authorized via `LinkPolicy` | Connects Phase 1 Links cleanly | Low |
 
-### 5.2 Module: `modules/Moderation`
-
-| Step | Path | Change | Purpose | Risk |
-|---|---|---|---|---|
-| 9 | `modules/Moderation/` | Scaffold via `module:make Moderation`, clean unused boilerplate | Module structure | Low |
-| 10 | `modules/Moderation/database/migrations/*_create_blacklist_rules_table.php` | Create `blacklist_rules` (`id`, `public_id` ULID, `type`, `pattern`, `reason`, `is_active`, timestamps; unique `[type, pattern]`) | Dynamic blacklist storage | Low |
-| 11 | `modules/Moderation/app/Enums/{BlacklistRuleType,CaptchaDriver}.php` | Backed enums (`domain/tld/keyword/regex` and `none/recaptcha_v3/turnstile`) | Type-safe rules & strategy selection | Low |
-| 12 | `modules/Moderation/app/Contracts/{UrlSafetyChecker,CaptchaVerifier}.php` + `Data/UrlValidationResult.php` | Public contracts & result DTO | Clean boundary for `Link` | Low |
-| 13 | `modules/Moderation/app/Services/DefaultUrlSafetyChecker.php` | Validates HTTP/HTTPS scheme, valid hostname, blocks private/reserved/loopback IPs (SSRF/open-redirect protection), prevents shortening own system domains (infinite redirect loop), matches cached blacklist rules (domain/subdomain, TLD, keyword, bounded regex) | Security & abuse defense | Med: regex safety (validate regex on save + `@preg_match` guard) |
-| 14 | `modules/Moderation/app/Services/Captcha/{CaptchaManager,NullCaptchaVerifier,RecaptchaV3Verifier,TurnstileVerifier}.php` | Strategy pattern reading config/settings (`moderation.captcha_driver`, `site_key`, encrypted `secret_key`), HTTP timeout 5s, fail-closed on network error when enabled | Pluggable Captcha | Low |
-| 15 | `modules/Moderation/app/Filament/{ModerationFilamentPlugin,Resources/BlacklistRuleResource,Pages/ManageModerationSettings}.php` | Filament 5 CRUD for blacklist rules + Captcha settings page | Admin control | Low |
-
-### 5.3 Module: `modules/Link`
+### 5.3 Module: `modules/QrCode`
 
 | Step | Path | Change | Purpose | Risk |
 |---|---|---|---|---|
-| 16 | `modules/Link/` | Scaffold via `module:make Link`, clean unused boilerplate | Module structure | Low |
-| 17 | `modules/Link/database/migrations/*_create_links_table.php` | Create `links` (`id`, `public_id` ULID, `domain_id` FK, `user_id` nullable FK, `anonymous_token` char 64 nullable, `slug`, `original_url`, `title`, `status`, `redirect_type`, `password_hash`, `expires_at`, `max_clicks`, `clicks_count`, `last_clicked_at`, timestamps, softDeletes; unique `[domain_id, slug]`) | Scalable relational core | Low |
-| 18 | `modules/Link/app/Enums/{LinkStatus,RedirectType,RedirectOutcome}.php` | Backed enums | Clean state modeling | Low |
-| 19 | `modules/Link/app/Data/{CreateLinkData,UpdateLinkData,LinkData,RedirectResolution}.php` | Readonly DTOs | Strict typing across boundaries | Low |
-| 20 | `modules/Link/app/Contracts/{SlugGenerator,LinkRepository}.php` + Implementations | `RandomBase62SlugGenerator` (collision & reserved-slug safe) + `CachedEloquentLinkRepository` (Redis cache by `domain_id:slug`, immediate invalidation on mutation) | Fast hot path + zero duplicate slug logic | Low |
-| 21 | `modules/Link/app/Actions/{CreateShortLinkAction,UpdateShortLinkAction,DeleteShortLinkAction,ResolveRedirectAction}.php` | Single-responsibility actions orchestrating feature flags, captcha (guests), URL safety, domain resolution, slug generation, password hashing, and redirect resolution | SOLID, single source of truth | Low |
-| 22 | `modules/Link/app/Policies/LinkPolicy.php` | Strict owner-only view/update/delete policy (`$link->user_id === $user->id`) + admin override | Authorization & isolation | Low |
-| 23 | `modules/Link/app/Events/{LinkCreated,LinkClicked}.php` + `Listeners/IncrementLinkClickCount.php` | Queued listener atomically increments `clicks_count` and updates `last_clicked_at` without blocking visitor redirects | Async extensibility for Phase 2 | Low |
-| 24 | `modules/Link/app/Http/Controllers/{RedirectController,UnlockLinkController}.php` + `routes/web.php` | Catch-all `GET /{slug}` (lowest priority, regex `[A-Za-z0-9_-]+`), password unlock `GET/POST /l/{publicId}/unlock` (throttled), clean error views (404/410 expired/423 disabled) | Core redirect engine | Med: route ordering (verified via tests) |
-| 25 | `modules/Link/app/Livewire/{GuestShortener,LinkManager}.php` + Flux 2 views | Livewire 4 components for homepage guest shortener + last-10 history, and authenticated `/links` full link manager | Clean interactive UI | Low |
-| 26 | `modules/Link/app/Filament/{LinkFilamentPlugin,Resources/LinkResource}.php` | Filament 5 admin resource to inspect, filter, disable/enable, and delete links | Admin moderation & oversight | Low |
+| 12 | `modules/QrCode/database/migrations/*_create_qr_codes_table.php` | Create `qr_codes` (`id`, `public_id` ULID, `user_id` FK, `link_id` nullable, `name`, `type`, `payload` JSON, `style` JSON, `logo_path`, `is_dynamic`, `is_public`, `scans_count`, `last_scanned_at`, timestamps, softDeletes) | Dynamic relational QR store | Low |
+| 13 | `modules/QrCode/app/Enums/*` | `QrType` (9 types), `QrErrorCorrection` (`L`/`M`/`Q`/`H`), `QrBlockShape` (`square`/`rounded`/`enlarged`) | Zero magic literals | Low |
+| 14 | `modules/QrCode/app/Services/QrPayloadBuilder.php` + `EndroidQrRenderer.php` | Encodes all 9 payload formats (URL, Text, Email, SMS, Phone, WiFi, vCard, Geo, Event) + renders customizable SVG/PNG with colors, shapes, labels, and optional embedded logo (GD) | Clean Strategy + Renderer | Low |
+| 15 | `modules/QrCode/app/Actions/*` + `Policies/QrCodePolicy.php` | `CreateQrCodeAction` (URL safety check via `UrlSafetyChecker`, optional dynamic short link via `CreateShortLinkAction`), `UpdateQrCodeAction`, `DeleteQrCodeAction`, strict owner policy | Ownership & reuse | Low |
+| 16 | `modules/QrCode/app/Http/Controllers/{QrScanController,QrDownloadController,QrAnalyticsController}.php` | Public scan/share `GET /q/{publicId}` (records analytics + increments `scans_count` + redirects URL or displays payload card), authenticated PNG/SVG export, and `/qr-codes/{publicId}/analytics` | Public scan tracking & export | Low |
+| 17 | `modules/QrCode/app/Livewire/QrCodeManager.php` + Flux 2 view | Full QR code builder with live inline SVG preview, type selector, color/shape/logo controls, download buttons, and list management | Rich interactive UX | Low |
+| 18 | `modules/QrCode/app/Filament/*` | `QrCodeFilamentPlugin` + `QrCodeResource` (`/admin/qr-codes`) | Admin oversight | Low |
 
-### 5.4 Host Shell & Cross-Cutting Updates
+### 5.4 Module: `modules/BioPage`
 
 | Step | Path | Change | Purpose | Risk |
 |---|---|---|---|---|
-| 27 | `app/Http/Middleware/EnsureRegistrationEnabled.php` + `bootstrap/app.php` + `FortifyServiceProvider` | Blocks `/register` when `Feature::Registration` is disabled or `Feature::PrivateMode` is enabled | Enforces Private Service Mode & Registration toggle | Low |
-| 28 | `resources/views/welcome.blade.php`, `resources/views/dashboard.blade.php`, `resources/views/layouts/app/sidebar.blade.php` | Replace starter-kit placeholders with JoypurHost branding, `GuestShortener` on homepage, link summary & `LinkManager` navigation in sidebar (incl. `/admin` shortcut for admin roles) | Production-ready UX | Low |
-| 29 | `database/seeders/DatabaseSeeder.php` | Register `DomainDatabaseSeeder` (seeds default system domain dynamically) | Zero-touch local setup | Low |
-| 30 | `tests/Arch/ArchitectureTest.php` | Add dynamic cross-module model isolation rules covering `Core`, `Domain`, `Moderation`, `Link` | Guaranteed modular boundaries | Low |
-| 31 | `docs/` & `CHANGELOG.md` | Create `docs/modules/{domain,moderation,link}.md`; update `docs/roadmap.md`, `docs/progress-log.md`, `docs/architecture/modules.md`, `CHANGELOG.md` | Living documentation duty | Low |
+| 19 | `modules/BioPage/database/migrations/*_create_bio_pages_tables.php` | Create `bio_pages` and `bio_blocks` with `sort_order` index & foreign keys | Scalable block-based schema | Low |
+| 20 | `modules/BioPage/app/Enums/*` + `Data/BioThemeData.php` | `BioBlockType` (`link`, `social`, `heading`, `text`, `image`, `video`, `contact`, `divider`), `BioButtonStyle` (`rounded`, `pill`, `square`), typed `BioThemeData` presets & custom colors | Clean design system | Low |
+| 21 | `modules/BioPage/app/Actions/*` + `Policies/BioPagePolicy.php` | `CreateBioPageAction`, `UpdateBioPageAction`, `DeleteBioPageAction`, `SaveBioBlockAction` (validates URL blocks via `UrlSafetyChecker`), `ReorderBioBlocksAction`, strict owner policy | SOLID single-responsibility actions | Low |
+| 22 | `modules/BioPage/app/Http/Controllers/{PublicBioController,BioAnalyticsController}.php` | Public `GET /@{slug}` (renders themed bio profile, records `AnalyticsSubjectType::BioPage` hit, increments `views_count`), `GET /@{slug}/go/{blockPublicId}` (tracks block click + safe redirect), `/bio-pages/{publicId}/analytics` | Public bio pages + click stats | Low |
+| 23 | `modules/BioPage/app/Livewire/{BioPageManager,BioPageEditor}.php` + Flux 2 views | Create/list bio pages + full Bio Editor (profile, avatar upload, theme presets/colors, block CRUD, up/down ordering, live mobile phone preview) | Polished Link-in-Bio UX | Low |
+| 24 | `modules/BioPage/app/Filament/*` | `BioPageFilamentPlugin` + `BioPageResource` (`/admin/bio-pages`) | Admin moderation | Low |
+
+### 5.5 Host Shell, Arch Tests & Docs
+
+| Step | Path | Change | Purpose | Risk |
+|---|---|---|---|---|
+| 25 | `modules/Link/config/config.php` | Add `q`, `qr-codes`, `bio-pages`, `analytics` to `reserved_slugs` | Route collision safety | Low |
+| 26 | `resources/views/layouts/app/sidebar.blade.php` + `modules/Link/resources/views/livewire/link-manager.blade.php` | Add `QR Codes` & `Bio Pages` nav items; add `Stats` link on each link row | Unified SaaS navigation | Low |
+| 27 | `tests/Arch/ArchitectureTest.php` | Expand model-isolation rules across all 7 modules (`Core`, `Domain`, `Moderation`, `Link`, `Analytics`, `QrCode`, `BioPage`) and `App` | Guaranteed boundaries | Low |
+| 28 | `docs/` & `CHANGELOG.md` | Create `docs/modules/{analytics,qr-code,bio-page}.md`; update `roadmap.md`, `progress-log.md`, `modules.md`, `README.md`, `CHANGELOG.md` | Living documentation | Low |
 
 ---
 
-## 6. Design & Compatibility
+## 6. Security & Data Integrity
 
-- **Zero Duplicate Code:** `CreateShortLinkAction` serves both authenticated users (`LinkManager`) and anonymous guests (`GuestShortener`), and will serve Phase 5 API v1 without rewriting validation, moderation, or slug logic.
-- **Strategy Pattern for Captcha:** Adding another captcha provider in the future only adds a new `CaptchaVerifier` implementation and enum case — `CreateShortLinkAction` never changes (Open-Closed Principle).
-- **Backward Compatibility:** All existing Phase 0 Fortify auth tests (login, registration, password reset, 2FA, passkeys, settings) continue passing unchanged because default flags keep `Registration = true` and `PrivateMode = false`.
-- **No New Composer Packages Required:** Uses Laravel 13's built-in `Illuminate\Support\Facades\Http` for Captcha verification, `Hash` for link passwords, `Cache` (Redis/Predis) for hot-path caching, and Livewire 4 + Flux 2 + Filament 5 already installed in Phase 0.
-
----
-
-## 7. Security & Data Integrity
-
-- **Authorization:** Every authenticated link mutation checks `LinkPolicy` server-side (`user_id === auth()->id()`). Cross-user update/delete/view attempts are explicitly tested and return `403`.
-- **SSRF & Open-Redirect Hardening:** `DefaultUrlSafetyChecker` rejects non-HTTP(S) schemes, blocks loopback/private/link-local IP literals (`127.0.0.0/8`, `10.0.0.0/8`, `172.16.0.0/12`, `192.168.0.0/16`, `169.254.0.0/16`, `::1`, `fc00::/7`), blocks self-domain redirect loops, and enforces active blacklist rules.
-- **Password-Protected Links:** Passwords hashed with Laravel `Hash::make()` (bcrypt/argon2), verified with `Hash::check()`, unlock endpoint rate-limited (`throttle:10,1`), unlocked state stored only in the visitor's server-side session (`unlocked_links.{public_id}`).
-- **Anonymous History Privacy:** Cookie stores random 64-char token (`HttpOnly`, `SameSite=Lax`); DB stores only `hash('sha256', $token)`. Max 10 most recent links returned.
-- **Secrets:** Captcha secret keys persisted using `SettingsRepository::set(..., encrypt: true)` (never logged or returned in plaintext to client views).
-- **Rate Limiting:** Named rate limiters `shorten-guest` (10/min per IP), `shorten-auth` (60/min per user), `link-unlock` (10/min per IP+link).
+- **Authorization:** `QrCodePolicy`, `BioPagePolicy`, and `LinkPolicy` enforce strict owner-only CRUD, CSV export, and analytics access (`403` for other users; admin role override).
+- **File Uploads (QR Logo & Bio Avatar):** Validated strictly as raster images (`mimes:png,jpg,jpeg,webp`, max 512 KB for logos, max 2 MB for avatars; SVG upload disallowed to prevent stored XSS!). Stored under `storage/app/public/{qr-logos,bio-avatars}` with generated ULID filenames (never original user filenames).
+- **XSS Prevention:** All Bio block text, headings, and video embed URLs are escaped or restricted to an explicit safe video-host whitelist (`youtube.com`, `youtu.be`, `vimeo.com`) when generating iframe embeds; zero raw HTML injection.
+- **URL Safety:** Every QR URL payload and Bio link/social block URL passes through `Modules\Moderation\Contracts\UrlSafetyChecker` (blocks `javascript:`, SSRF/private IPs, blacklisted domains).
+- **Redis Safety:** Any cached DTOs in Phase 2 follow our Phase 1 lesson: store strictly plain scalar arrays, never serialized PHP objects.
 
 ---
 
-## 8. Database & Operations
+## 7. Database & Operations
 
-- **Migrations:** 3 new additive migrations (`domains`, `blacklist_rules`, `links`) across `modules/{Domain,Moderation,Link}/database/migrations/`, all with clean `up()` and `down()` methods.
-- **Seeding:** `SystemDomainSeeder` creates the default active system domain derived from `config('app.url')` only if none exists.
-- **Rollback:** Standard `php artisan migrate:rollback` drops the 3 new tables cleanly; zero destructive changes to existing tables.
-- **Production impact:** Local development only; no production actions executed.
+- **Migrations:** 3 additive migrations (`analytics_hits` + `analytics_daily_stats`, `qr_codes`, `bio_pages` + `bio_blocks`), all reversible via `down()`.
+- **Storage Link:** Ensure `php artisan storage:link` is created locally so uploaded avatars/logos serve cleanly.
+- **Production impact:** Local dev only; no production changes executed.
 
 ---
 
-## 9. Verification Plan
+## 8. Verification Plan
 
-### Automated Tests & Quality Gates
+### Automated Checks
 
 | Check | Command | Expected Evidence | Required |
 |---|---|---|---|
-| Migrations & Seed | `php artisan migrate:fresh --seed` | All migrations + `SystemDomainSeeder` pass on MariaDB 12.3.2 | Yes |
-| Module Discovery | `php artisan module:list` | `Core`, `Domain`, `Moderation`, `Link` all `[Enabled]` | Yes |
-| Code Style | `composer lint:check` | 0 Pint violations | Yes |
-| Static Analysis | `composer analyse` | Larastan Level 7 — 0 errors across `app/` and all 4 modules | Yes |
-| Full Test Suite | `php artisan test` | All existing 55 tests + new Unit/Feature/Livewire/Policy/Redirect/Moderation/Domain/Arch tests pass | Yes |
-| Asset Build | `npm run build` | Vite Plus build succeeds cleanly | Yes |
+| Dependencies | `composer install` / `composer dump-autoload` | `endroid/qr-code`, `matomo/device-detector`, `maxmind-db/reader` installed cleanly | Yes |
+| Modules | `php artisan module:list` | 7 modules enabled (`Core`, `Domain`, `Moderation`, `Link`, `Analytics`, `QrCode`, `BioPage`) | Yes |
+| Migrations | `php artisan migrate:fresh --seed` | All migrations + seeders pass on MariaDB 12.3.2 | Yes |
+| Style | `composer lint:check` | 0 Pint violations | Yes |
+| Static Analysis | `composer analyse` | Larastan **Level 7** — 0 errors across `app/` and all 7 modules | Yes |
+| Test Suite | `php artisan test` | All existing 77 tests + new Phase 2 tests pass | Yes |
+| Assets | `npm run build` | Vite Plus build succeeds | Yes |
 
-### New Phase 1 Test Coverage
-1. **`modules/Domain/tests/Feature/DomainResolverTest.php`**: host normalization, default fallback, Redis cache hit & invalidation on update/delete, single-default invariant.
-2. **`modules/Moderation/tests/Feature/UrlSafetyCheckerTest.php`**: blocks `javascript:`/`file:`, blocks private/loopback IPs, blocks self-domain loop, enforces domain/subdomain/TLD/keyword/regex blacklist rules, ignores disabled rules, cache invalidation.
-3. **`modules/Moderation/tests/Feature/CaptchaVerifierTest.php`**: `none` passes, `recaptcha_v3` & `turnstile` pass/fail via `Http::fake()`, fail-closed on upstream timeout/500.
-4. **`modules/Link/tests/Feature/ShortenLinkTest.php`**: authenticated create/update/delete, custom alias vs auto Base62 slug, reserved slug rejection, duplicate slug per domain rejection, cross-user `403` isolation (`LinkPolicy`), anonymous shortening + last-10 cookie history (capped at 10), Captcha enforcement for guests only.
-5. **`modules/Link/tests/Feature/RedirectEngineTest.php`**: 301/302 redirect, cache hit & invalidation on update/delete, expired link (`410`), disabled link (`404`/`410`), max-clicks limit enforcement, password-protected link redirect → unlock → session access, `LinkClicked` event & `clicks_count` increment, non-collision with `/login`, `/dashboard`, `/admin`, `/up`.
-6. **`tests/Feature/Auth/PrivateModeAndRegistrationTest.php`**: `/register` blocked when `Feature::Registration` is disabled or `Feature::PrivateMode` is enabled; anonymous shortening blocked in Private Mode; allowed when defaults restored.
-7. **`tests/Feature/Admin/Phase1AdminResourcesTest.php`**: Filament 5 `/admin/domains`, `/admin/blacklist-rules`, `/admin/moderation-settings`, `/admin/links` accessible to `super-admin`/`admin` and `403` for regular `user`.
-8. **`tests/Arch/ArchitectureTest.php`**: cross-module `Models` isolation across `Core`, `Domain`, `Moderation`, `Link`, and `App`.
+### New Phase 2 Test Coverage
+1. **`modules/Analytics/tests/Feature/AnalyticsEngineTest.php`**: queued hit recording from `LinkClicked`, bot filtering (`MatomoUserAgentParser`), daily rollup aggregation + unique visitor hashing, GeoIP fallback, CSV export authorization (`200` owner / `403` intruder), reusable `SubjectStats` Livewire rendering.
+2. **`modules/QrCode/tests/Feature/QrCodeTest.php`**: all 9 payload builders, SVG & PNG rendering (`endroid/qr-code`), dynamic QR creation & scan tracking (`/q/{publicId}` -> redirect + `scans_count` + analytics hit), URL moderation enforcement, cross-user `403` isolation, Livewire `QrCodeManager` create/delete.
+3. **`modules/BioPage/tests/Feature/BioPageTest.php`**: Bio page CRUD, slug uniqueness, block CRUD + reordering + URL moderation check, public `/@{slug}` rendering + view tracking + analytics hit, outbound `/@{slug}/go/{blockPublicId}` click tracking + redirect, unpublished page `404`, cross-user `403` isolation, Livewire `BioPageEditor`.
+4. **`tests/Feature/Admin/Phase2AdminResourcesTest.php`**: `/admin/qr-codes`, `/admin/bio-pages`, and `/admin` dashboard traffic widget (`200` admin / `403` regular user).
+5. **`tests/Arch/ArchitectureTest.php`**: cross-module Model boundary isolation across all 7 modules.
 
-### Manual / Browser Verification
-- Visit `http://url-shortener.test`: shorten a URL anonymously, verify last-10 history displays, visit generated short URL and verify redirect.
-- Verify `/admin/domains`, `/admin/blacklist-rules`, `/admin/moderation-settings`, and `/admin/links` render cleanly.
+### Live Browser Verification
+- Verify public Bio profile page (`/@{slug}`) and QR scan/share page (`/q/{publicId}`) render cleanly on `http://url-shortener.test` against real MariaDB + Redis with zero console/asset errors.
 
 ---
 
-## 10. Acceptance Criteria
+## 9. Acceptance Criteria
 
-- [ ] `modules/Domain`, `modules/Moderation`, and `modules/Link` are enabled and pass all Pest Architecture boundary tests (zero cross-module model imports).
-- [ ] Redirect engine resolves short links from Redis cache, handles 301/302, password protection, expiry, and click limits without breaking any existing host/auth/admin routes.
-- [ ] URL validation blocks unsafe schemes, private/loopback IPs, self-domain loops, and active blacklist rules; Captcha strategy supports `none`, `reCAPTCHA v3`, and `Cloudflare Turnstile`.
-- [ ] Anonymous shortening and last-10 history work per feature flags; Private Service Mode & Registration toggle are strictly enforced server-side.
-- [ ] Authenticated users manage their own links via Livewire 4 + Flux 2 with tested cross-user authorization isolation.
-- [ ] Filament 5 `/admin` automatically discovers all 4 module plugins (`Core`, `Domain`, `Moderation`, `Link`).
+- [ ] `modules/Analytics`, `modules/QrCode`, and `modules/BioPage` are enabled, cleanly isolated, and pass all Pest Arch tests.
+- [ ] Link clicks, QR scans, and Bio views ingest asynchronously into `analytics_hits` and `analytics_daily_stats` with bot filtering, UA parsing, GeoIP fallback, interactive dashboards, and authorized CSV export.
+- [ ] QR Generator supports all 9 types, custom colors/shapes/logo, PNG & SVG downloads, and dynamic scan tracking.
+- [ ] Bio Pages support custom `/@{slug}` profiles, themes/colors, 8 block types, reordering, live preview, and outbound click tracking.
+- [ ] Filament 5 `/admin` automatically discovers all 7 module plugins.
 - [ ] `composer lint:check`, `composer analyse` (Level 7), `php artisan test`, and `npm run build` all pass with 0 errors.
-- [ ] Zero hardcoded domains, secrets, entity IDs, or machine paths.
-- [ ] Living documentation (`docs/modules/{domain,moderation,link}.md`, `docs/roadmap.md`, `docs/progress-log.md`, `docs/architecture/modules.md`, `CHANGELOG.md`) updated and committed cleanly with Conventional Commits.
+- [ ] Living documentation (`docs/modules/{analytics,qr-code,bio-page}.md`, `roadmap.md`, `progress-log.md`, `modules.md`, `CHANGELOG.md`) updated and committed cleanly.
 
 ---
 
-## 11. Risks & Mitigations
-
-| Risk | Mitigation |
-|---|---|
-| Catch-all `/{slug}` hijacking Laravel/Livewire/Filament routes | Register catch-all in `booted()` with strict single-segment regex + reserved slug config list + automated non-collision route tests |
-| ReDoS from admin-entered regex blacklist patterns | Validate regex syntax on save in Filament + apply bounded `preg_match` error handling |
-| Stale redirects after editing/disabling a link | Model/repository write operations synchronously flush the exact Redis cache key `link:resolve:{domain_id}:{slug}` |
-| Breaking existing Fortify starter-kit registration tests | Default flags keep `Registration = true` and `PrivateMode = false`; dedicated tests verify toggling them off |
-
----
-
-## 12. Approval
+## 10. Approval
 
 - **Plan status:** Approved
-- **Approved scope:** Phase 1 (§3–§5)
+- **Approved scope:** Phase 2 (§3–§5)
 - **Approval evidence:** User approved implementation_plan.md artifact on 2027-01-01.

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Phase 2 (Analytics, Advanced QR Generator & Bio Pages)
+- Created `modules/Analytics`:
+  - `analytics_hits` (append-only, privacy-hashed daily unique visitor tracking without storing raw IPs) and `analytics_daily_stats` (pre-aggregated daily rollups).
+  - `MaxMindGeoIpResolver` (`maxmind-db/reader`, graceful offline fallback), `MatomoUserAgentParser` (`matomo/device-detector` for bot filtering & device/OS/browser detection), queued `RecordAnalyticsHitJob`, `EloquentAnalyticsReader`, and RFC-4180 `CsvExportResponder` (`league/csv`).
+  - Reusable Livewire 4 `<livewire:analytics::subject-stats />` dashboard (7d/30d/90d charts, top countries/referrers/devices/browsers/OS, CSV export) shared by Links, QR Codes, and Bio Pages.
+  - Filament 5 `AnalyticsFilamentPlugin` & `PlatformTrafficWidget`.
+  - Connected `LinkClicked` to `AnalyticsRecorder` via `RecordLinkAnalyticsHit` listener and added `/links/{publicId}/analytics` + `/export`.
+- Created `modules/QrCode`:
+  - `qr_codes` table supporting 9 QR payload types (`url`, `text`, `email`, `sms`, `phone`, `wifi`, `vcard`, `geo`, `event`).
+  - `EndroidQrRenderer` (`endroid/qr-code` v6.4) supporting custom colors, block shapes, labels, raster center logo embedding, and SVG/PNG exports (`/qr-codes/{publicId}/download/{format}`).
+  - Dynamic QR mode with public scan tracking (`/q/{publicId}`), Livewire 4 `QrCodeManager` with live SVG preview, strict `QrCodePolicy`, and Filament 5 `QrCodeResource` (`/admin/qr-codes`).
+- Created `modules/BioPage`:
+  - `bio_pages` and `bio_blocks` tables supporting 8 block types (`link`, `social`, `heading`, `text`, `image`, `video`, `contact`, `divider`), 5 theme presets + custom colors/gradients/button shapes, and safe YouTube/Vimeo video embed whitelisting.
+  - Public Bio profile route (`/@{slug}`) and tracked outbound link route (`/@{slug}/go/{blockPublicId}`), Livewire 4 `BioPageManager` & `BioPageEditor` with live mobile preview, strict `BioPagePolicy`, and Filament 5 `BioPageResource` (`/admin/bio-pages`).
+- Set `modules/Link` priority to `99` so its catch-all `GET /{slug}` route always registers last after all other modules.
+- Expanded `tests/Arch/ArchitectureTest.php` dynamically across all 7 active modules.
+
 ### Added — Phase 1 (Core Link Shortener, System Domains & Moderation)
 - Created `modules/Domain`:
   - `domains` table with ULID `public_id`, lowercase host normalization, single-default invariant, and Phase 3 custom-domain columns (`user_id`, `verified_at`).

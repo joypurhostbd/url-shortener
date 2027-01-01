@@ -4,6 +4,28 @@ Chronological engineering log updated after every completed milestone.
 
 ---
 
+## 2027-01-01 — Phase 2: Analytics, Advanced QR Generator & Bio Pages
+
+- **Status:** Verified
+- **Approved scope:** Phase 2 per `implementation_plan.md` (`modules/Analytics`, `modules/QrCode`, `modules/BioPage`, Link analytics hook, sidebar navigation, 7-module Arch boundary tests).
+- **Completed:**
+  - Installed `endroid/qr-code` v6.4.2, `matomo/device-detector` v6.6.0, and `maxmind-db/reader` v1.15.0; linked `public/storage`.
+  - Built **`modules/Analytics`**: `analytics_hits` (daily HMAC-SHA256 visitor hashing without storing raw IPs) + `analytics_daily_stats` (ISO `YYYY-MM-DD` rollups compatible across MariaDB and SQLite), `MaxMindGeoIpResolver` (graceful offline fallback), `MatomoUserAgentParser` (with bounded 512-entry memoization cache + bot filtering), queued `RecordAnalyticsHitJob`, `EloquentAnalyticsReader`, RFC-4180 `CsvExportResponder` (`league/csv`), reusable `<livewire:analytics::subject-stats />` dashboard (7d/30d/90d charts & breakdowns), Filament `PlatformTrafficWidget`, and wired `LinkClicked` → `RecordLinkAnalyticsHit` + `/links/{publicId}/analytics` & CSV export.
+  - Built **`modules/QrCode`**: `qr_codes` table, 9-type `QrPayloadBuilder` (`url`, `text`, `email`, `sms`, `phone`, `wifi`, `vcard`, `geo`, `event`), `EndroidQrRenderer` (GD-native SVG/PNG, hex colors, block shapes, labels, raster logo embedding with auto-`H` error correction), dynamic QR mode + `/q/{publicId}` scan tracking, `/qr-codes/{publicId}/download/{svg|png}`, Livewire `QrCodeManager` with live SVG preview, strict `QrCodePolicy`, and Filament `QrCodeResource`.
+  - Built **`modules/BioPage`**: `bio_pages` + `bio_blocks` tables, 8 block types (`link`, `social`, `heading`, `text`, `image`, `video` with YouTube/Vimeo embed whitelist, `contact`, `divider`), 5 theme presets + custom colors/gradients/button shapes, atomic block reordering, public `/@{slug}` & tracked outbound `/@{slug}/go/{blockPublicId}`, Livewire `BioPageManager` & `BioPageEditor` with live mobile preview, strict `BioPagePolicy`, and Filament `BioPageResource`.
+  - Elevated `modules/Link` priority to `99` so `GET /{slug}` always registers last after all other modules; expanded `tests/Arch/ArchitectureTest.php` dynamically across all 7 modules.
+- **Verification evidence:**
+  - `php artisan module:list` → 7 modules enabled (`Core [0]`, `Analytics [1]`, `Domain [1]`, `Moderation [2]`, `BioPage [4]`, `QrCode [4]`, `Link [99]`).
+  - `php artisan migrate:fresh --seed` → 15 migrations + 4 seeders passed on MariaDB 12.3.2.
+  - `vendor/bin/pint --test` → Passed (0 violations).
+  - `vendor/bin/phpstan analyse` → Passed at **Level 7** (0 errors across `app/` and all 7 modules).
+  - `php artisan test` → **86/86 tests passed** (463 assertions, 14.3s).
+  - `npm run build` → Vite Plus production bundle built in 777ms.
+  - Live browser E2E on `http://url-shortener.test` → QR Share page (`/q/...`) rendered inline SVG + Download SVG/PNG buttons (HTTP 200, 0 errors); Bio Profile (`/@joypurhost-demo`) rendered themed profile + tracked outbound link buttons (HTTP 200, 0 errors).
+- **Next step:** Prepare Phase 3 implementation plan (Teams & Workspaces, User Custom Domains + DNS verification, Campaigns & Link Rotator, Geo/Device Targeting, Custom Params & UTMs, Splash/Overlay/Media Pages, Pixel Tracking) and request approval.
+
+---
+
 ## 2027-01-01 — Phase 1: Core Link Shortener, System Domains & Moderation
 
 - **Status:** Verified
