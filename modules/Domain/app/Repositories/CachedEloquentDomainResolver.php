@@ -126,6 +126,31 @@ final class CachedEloquentDomainResolver implements DomainResolver
     }
 
     /**
+     * @return list<DomainData>
+     */
+    public function availableForUser(int $userId, ?int $workspaceId = null): array
+    {
+        return array_values(
+            Domain::query()
+                ->where('status', DomainStatus::Active->value)
+                ->where(static function ($query) use ($userId, $workspaceId): void {
+                    $query->where('is_system', true)
+                        ->orWhere('user_id', $userId);
+
+                    if ($workspaceId !== null) {
+                        $query->orWhere('workspace_id', $workspaceId);
+                    }
+                })
+                ->orderByDesc('is_default')
+                ->orderByDesc('is_system')
+                ->orderBy('host')
+                ->get()
+                ->map(static fn (Domain $domain): DomainData => $domain->toData())
+                ->all(),
+        );
+    }
+
+    /**
      * @return list<string>
      */
     public function allActiveHosts(): array

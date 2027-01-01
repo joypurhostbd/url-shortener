@@ -9,16 +9,25 @@ use Modules\Link\Contracts\LinkRepository;
 use Modules\Link\Data\RedirectResolution;
 use Modules\Link\Enums\LinkStatus;
 use Modules\Link\Enums\RedirectOutcome;
+use Modules\Link\Services\TargetingEngine;
+use Modules\Link\Services\UrlParameterMerger;
 
 final class ResolveRedirectAction
 {
     public function __construct(
         private readonly DomainResolver $domains,
         private readonly LinkRepository $links,
+        private readonly TargetingEngine $targeting,
+        private readonly UrlParameterMerger $paramMerger,
     ) {}
 
-    public function execute(string $host, string $slug, bool $isPasswordUnlocked = false): RedirectResolution
-    {
+    public function execute(
+        string $host,
+        string $slug,
+        bool $isPasswordUnlocked = false,
+        ?string $ipAddress = null,
+        ?string $userAgent = null,
+    ): RedirectResolution {
         $domain = $this->domains->resolveByHost($host);
 
         if ($domain === null) {
@@ -76,10 +85,19 @@ final class ResolveRedirectAction
             );
         }
 
+        $resolvedUrl = $this->targeting->resolveDestination(
+            defaultUrl: $link->originalUrl,
+            rules: $link->targetingRules,
+            ipAddress: $ipAddress,
+            userAgent: $userAgent,
+        );
+
+        $finalUrl = $this->paramMerger->merge($resolvedUrl, $link->customParams);
+
         return new RedirectResolution(
             outcome: RedirectOutcome::Redirect,
             link: $link,
-            targetUrl: $link->originalUrl,
+            targetUrl: $finalUrl,
             httpStatus: $link->redirectType->value,
         );
     }

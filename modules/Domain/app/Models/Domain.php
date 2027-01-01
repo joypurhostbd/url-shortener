@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 use Modules\Domain\Contracts\DomainResolver;
 use Modules\Domain\Data\DomainData;
+use Modules\Domain\Enums\DnsVerificationMethod;
 use Modules\Domain\Enums\DomainStatus;
 
 /**
@@ -25,9 +26,14 @@ use Modules\Domain\Enums\DomainStatus;
  * @property bool $is_default
  * @property DomainStatus $status
  * @property int|null $user_id
+ * @property int|null $workspace_id
  * @property string|null $root_redirect_url
  * @property string|null $not_found_redirect_url
+ * @property string|null $verification_token
+ * @property DnsVerificationMethod $verification_method
  * @property Carbon|null $verified_at
+ * @property Carbon|null $last_checked_at
+ * @property string|null $verification_error
  * @property Carbon|null $created_at
  * @property Carbon|null $updated_at
  */
@@ -39,9 +45,14 @@ use Modules\Domain\Enums\DomainStatus;
     'is_default',
     'status',
     'user_id',
+    'workspace_id',
     'root_redirect_url',
     'not_found_redirect_url',
+    'verification_token',
+    'verification_method',
     'verified_at',
+    'last_checked_at',
+    'verification_error',
 ])]
 class Domain extends Model
 {
@@ -54,7 +65,11 @@ class Domain extends Model
             'is_system' => 'boolean',
             'is_default' => 'boolean',
             'status' => DomainStatus::class,
+            'user_id' => 'integer',
+            'workspace_id' => 'integer',
+            'verification_method' => DnsVerificationMethod::class,
             'verified_at' => 'datetime',
+            'last_checked_at' => 'datetime',
         ];
     }
 
@@ -118,6 +133,8 @@ class Domain extends Model
             status: $this->status,
             rootRedirectUrl: $this->root_redirect_url,
             notFoundRedirectUrl: $this->not_found_redirect_url,
+            userId: $this->user_id,
+            workspaceId: $this->workspace_id,
         );
     }
 }

@@ -9,6 +9,11 @@ use Modules\Link\Enums\RedirectType;
 
 final readonly class CreateLinkData
 {
+    /**
+     * @param  array<string, string>  $customParams
+     * @param  list<int>  $pixelIds
+     * @param  list<TargetingRuleData>  $targetingRules
+     */
     public function __construct(
         public string $originalUrl,
         public ?int $userId = null,
@@ -22,5 +27,11 @@ final readonly class CreateLinkData
         public ?string $anonymousTokenHash = null,
         public ?string $captchaToken = null,
         public ?string $remoteIp = null,
+        public ?int $workspaceId = null,
+        public array $customParams = [],
+        public ?int $splashPageId = null,
+        public bool $autoMediaSplash = false,
+        public array $pixelIds = [],
+        public array $targetingRules = [],
     ) {}
 }

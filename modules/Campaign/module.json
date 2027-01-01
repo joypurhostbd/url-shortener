@@ -1,0 +1,15 @@
+{
+    "name": "Campaign",
+    "alias": "campaign",
+    "description": "Link campaigns with public hub pages, aggregated analytics, and weighted or sequential Link Rotator.",
+    "keywords": [
+        "campaign",
+        "rotator",
+        "marketing"
+    ],
+    "priority": 4,
+    "providers": [
+        "Modules\\Campaign\\Providers\\CampaignServiceProvider"
+    ],
+    "files": []
+}

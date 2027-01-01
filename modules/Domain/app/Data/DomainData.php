@@ -18,6 +18,8 @@ final readonly class DomainData
         public DomainStatus $status,
         public ?string $rootRedirectUrl = null,
         public ?string $notFoundRedirectUrl = null,
+        public ?int $userId = null,
+        public ?int $workspaceId = null,
     ) {}
 
     public function isActive(): bool
@@ -45,7 +47,9 @@ final readonly class DomainData
      *     is_default: bool,
      *     status: string,
      *     root_redirect_url: string|null,
-     *     not_found_redirect_url: string|null
+     *     not_found_redirect_url: string|null,
+     *     user_id: int|null,
+     *     workspace_id: int|null
      * }
      */
     public function toArray(): array
@@ -60,6 +64,8 @@ final readonly class DomainData
             'status' => $this->status->value,
             'root_redirect_url' => $this->rootRedirectUrl,
             'not_found_redirect_url' => $this->notFoundRedirectUrl,
+            'user_id' => $this->userId,
+            'workspace_id' => $this->workspaceId,
         ];
     }
 
@@ -78,6 +84,8 @@ final readonly class DomainData
             status: DomainStatus::from((string) $data['status']),
             rootRedirectUrl: isset($data['root_redirect_url']) ? (string) $data['root_redirect_url'] : null,
             notFoundRedirectUrl: isset($data['not_found_redirect_url']) ? (string) $data['not_found_redirect_url'] : null,
+            userId: isset($data['user_id']) ? (int) $data['user_id'] : null,
+            workspaceId: isset($data['workspace_id']) ? (int) $data['workspace_id'] : null,
         );
     }
 }

@@ -1,0 +1,30 @@
+{
+    "name": "joypurhost/campaign",
+    "description": "",
+    "authors": [
+        {
+            "name": "JoypurHost Engineering",
+            "email": "dev@joypurhost.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Campaign\\": "app/",
+            "Modules\\Campaign\\Database\\Factories\\": "database/factories/",
+            "Modules\\Campaign\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Campaign\\Tests\\": "tests/"
+        }
+    }
+}

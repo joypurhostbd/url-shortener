@@ -31,6 +31,7 @@ final class CachedEloquentLinkRepository implements LinkRepository
             $this->cacheTtlSeconds,
             static function () use ($domainId, $trimmedSlug): array|false {
                 $link = Link::query()
+                    ->with('targetingRules')
                     ->where('domain_id', $domainId)
                     ->where('slug', $trimmedSlug)
                     ->first();
@@ -45,10 +46,52 @@ final class CachedEloquentLinkRepository implements LinkRepository
     public function findByPublicId(string $publicId): ?LinkData
     {
         $link = Link::query()
+            ->with('targetingRules')
             ->where('public_id', $publicId)
             ->first();
 
         return $link instanceof Link ? $link->toData() : null;
+    }
+
+    /**
+     * @param  list<int>  $ids
+     * @return list<LinkData>
+     */
+    public function findManyByIds(array $ids): array
+    {
+        if ($ids === []) {
+            return [];
+        }
+
+        return array_values(
+            Link::query()
+                ->with('targetingRules')
+                ->whereIn('id', $ids)
+                ->get()
+                ->map(static fn (Link $link): LinkData => $link->toData())
+                ->all(),
+        );
+    }
+
+    /**
+     * @return list<LinkData>
+     */
+    public function forUserOrWorkspace(int $userId, ?int $workspaceId = null, int $limit = 100): array
+    {
+        return array_values(
+            Link::query()
+                ->where(static function ($query) use ($userId, $workspaceId): void {
+                    $query->where('user_id', $userId);
+                    if ($workspaceId !== null) {
+                        $query->orWhere('workspace_id', $workspaceId);
+                    }
+                })
+                ->latest('id')
+                ->limit($limit)
+                ->get()
+                ->map(static fn (Link $link): LinkData => $link->toData())
+                ->all(),
+        );
     }
 
     public function slugExists(int $domainId, string $slug, ?int $ignoreLinkId = null): bool

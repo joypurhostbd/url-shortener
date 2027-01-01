@@ -12,6 +12,11 @@ use Modules\Link\Enums\RedirectType;
 
 final readonly class LinkData
 {
+    /**
+     * @param  array<string, string>  $customParams
+     * @param  list<int>  $pixelIds
+     * @param  list<TargetingRuleData>  $targetingRules
+     */
     public function __construct(
         public int $id,
         public string $publicId,
@@ -29,6 +34,12 @@ final readonly class LinkData
         public int $clicksCount,
         public ?CarbonInterface $lastClickedAt,
         public ?CarbonInterface $createdAt,
+        public ?int $workspaceId = null,
+        public array $customParams = [],
+        public ?int $splashPageId = null,
+        public bool $autoMediaSplash = false,
+        public array $pixelIds = [],
+        public array $targetingRules = [],
     ) {}
 
     public function shortUrl(DomainData $domain): string
@@ -47,24 +58,7 @@ final readonly class LinkData
     }
 
     /**
-     * @return array{
-     *     id: int,
-     *     public_id: string,
-     *     domain_id: int,
-     *     user_id: int|null,
-     *     slug: string,
-     *     original_url: string,
-     *     title: string|null,
-     *     status: string,
-     *     redirect_type: int,
-     *     has_password: bool,
-     *     password_hash: string|null,
-     *     expires_at: string|null,
-     *     max_clicks: int|null,
-     *     clicks_count: int,
-     *     last_clicked_at: string|null,
-     *     created_at: string|null
-     * }
+     * @return array<string, mixed>
      */
     public function toArray(): array
     {
@@ -73,8 +67,10 @@ final readonly class LinkData
             'public_id' => $this->publicId,
             'domain_id' => $this->domainId,
             'user_id' => $this->userId,
+            'workspace_id' => $this->workspaceId,
             'slug' => $this->slug,
             'original_url' => $this->originalUrl,
+            'custom_params' => $this->customParams,
             'title' => $this->title,
             'status' => $this->status->value,
             'redirect_type' => $this->redirectType->value,
@@ -85,6 +81,10 @@ final readonly class LinkData
             'clicks_count' => $this->clicksCount,
             'last_clicked_at' => $this->lastClickedAt?->toIso8601String(),
             'created_at' => $this->createdAt?->toIso8601String(),
+            'splash_page_id' => $this->splashPageId,
+            'auto_media_splash' => $this->autoMediaSplash,
+            'pixel_ids' => $this->pixelIds,
+            'targeting_rules' => array_map(static fn (TargetingRuleData $r): array => $r->toArray(), $this->targetingRules),
         ];
     }
 
@@ -93,6 +93,28 @@ final readonly class LinkData
      */
     public static function fromArray(array $data): self
     {
+        $rawParams = is_array($data['custom_params'] ?? null) ? $data['custom_params'] : [];
+        $customParams = [];
+        foreach ($rawParams as $k => $v) {
+            if (is_string($k) && (is_string($v) || is_numeric($v))) {
+                $customParams[$k] = (string) $v;
+            }
+        }
+
+        $pixelIds = array_values(array_map(
+            static fn (mixed $id): int => (int) $id,
+            is_array($data['pixel_ids'] ?? null) ? $data['pixel_ids'] : [],
+        ));
+
+        $rules = [];
+        if (is_array($data['targeting_rules'] ?? null)) {
+            foreach ($data['targeting_rules'] as $rawRule) {
+                if (is_array($rawRule)) {
+                    $rules[] = TargetingRuleData::fromArray($rawRule);
+                }
+            }
+        }
+
         return new self(
             id: (int) $data['id'],
             publicId: (string) $data['public_id'],
@@ -110,6 +132,12 @@ final readonly class LinkData
             clicksCount: (int) $data['clicks_count'],
             lastClickedAt: isset($data['last_clicked_at']) ? Carbon::parse((string) $data['last_clicked_at']) : null,
             createdAt: isset($data['created_at']) ? Carbon::parse((string) $data['created_at']) : null,
+            workspaceId: isset($data['workspace_id']) ? (int) $data['workspace_id'] : null,
+            customParams: $customParams,
+            splashPageId: isset($data['splash_page_id']) ? (int) $data['splash_page_id'] : null,
+            autoMediaSplash: (bool) ($data['auto_media_splash'] ?? false),
+            pixelIds: $pixelIds,
+            targetingRules: $rules,
         );
     }
 }

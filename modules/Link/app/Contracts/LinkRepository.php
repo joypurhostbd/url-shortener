@@ -12,6 +12,17 @@ interface LinkRepository
 
     public function findByPublicId(string $publicId): ?LinkData;
 
+    /**
+     * @param  list<int>  $ids
+     * @return list<LinkData>
+     */
+    public function findManyByIds(array $ids): array;
+
+    /**
+     * @return list<LinkData>
+     */
+    public function forUserOrWorkspace(int $userId, ?int $workspaceId = null, int $limit = 100): array;
+
     public function slugExists(int $domainId, string $slug, ?int $ignoreLinkId = null): bool;
 
     /**

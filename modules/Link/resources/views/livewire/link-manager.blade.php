@@ -21,18 +21,25 @@
     @endif
 
     <form wire:submit="createLink" class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-6 space-y-4">
-        <h2 class="text-base font-semibold text-zinc-900 dark:text-white">Create Short Link</h2>
+        <div class="flex items-center justify-between gap-2">
+            <h2 class="text-base font-semibold text-zinc-900 dark:text-white">Create Short Link</h2>
+            <span class="inline-flex items-center rounded-full bg-zinc-100 dark:bg-zinc-800 px-2.5 py-0.5 text-xs font-medium text-zinc-600 dark:text-zinc-300">
+                Workspace: {{ $currentWorkspace->name }}
+            </span>
+        </div>
 
         <div class="grid gap-4 md:grid-cols-2">
             <div class="md:col-span-2">
                 <flux:input wire:model="original_url" label="Destination URL" type="url" placeholder="https://example.com/campaign" required />
             </div>
 
-            @if (count($systemDomains) > 0)
+            @if (count($availableDomains) > 0)
                 <div>
                     <flux:select wire:model="domain_id" label="Short Domain">
-                        @foreach ($systemDomains as $domain)
-                            <option value="{{ $domain->id }}">{{ $domain->host }}</option>
+                        @foreach ($availableDomains as $domain)
+                            <option value="{{ $domain->id }}">
+                                {{ $domain->host }}{{ $domain->isSystem ? '' : ' (Custom)' }}
+                            </option>
                         @endforeach
                     </flux:select>
                 </div>
@@ -62,6 +69,90 @@
                 <flux:input wire:model="max_clicks" label="Max Clicks" type="number" min="1" placeholder="Unlimited" />
             </div>
         </div>
+
+        <details class="rounded-lg border border-zinc-200 dark:border-zinc-800 bg-zinc-50/70 dark:bg-zinc-950/40 p-4">
+            <summary class="cursor-pointer text-sm font-medium text-zinc-700 dark:text-zinc-200 select-none">
+                Advanced Options — UTMs, Geo/Device Targeting, Splash/Overlay &amp; Tracking Pixels
+            </summary>
+
+            <div class="mt-4 space-y-5">
+                <div class="space-y-2">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">UTM &amp; Custom Parameters</p>
+                    <div class="grid gap-3 sm:grid-cols-3">
+                        <flux:input wire:model="utm_source" label="utm_source" placeholder="facebook" />
+                        <flux:input wire:model="utm_medium" label="utm_medium" placeholder="cpc" />
+                        <flux:input wire:model="utm_campaign" label="utm_campaign" placeholder="spring_sale" />
+                        <flux:input wire:model="utm_term" label="utm_term" placeholder="vps" />
+                        <flux:input wire:model="utm_content" label="utm_content" placeholder="banner_a" />
+                        <div class="grid grid-cols-2 gap-2">
+                            <flux:input wire:model="custom_param_key" label="Custom Key" placeholder="aff" />
+                            <flux:input wire:model="custom_param_value" label="Value" placeholder="jp10" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="space-y-2 border-t border-zinc-200 dark:border-zinc-800 pt-4">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Geo or Device Targeting Rule (optional)</p>
+                    <div class="grid gap-3 sm:grid-cols-4">
+                        <flux:select wire:model.live="target_rule_type" label="Rule Type">
+                            <option value="">None</option>
+                            <option value="geo">Geo (Country / State)</option>
+                            <option value="device">Device Type</option>
+                        </flux:select>
+
+                        @if ($target_rule_type === 'geo')
+                            <flux:input wire:model="target_country" label="Country ISO2" placeholder="BD" maxlength="2" />
+                            <flux:input wire:model="target_region" label="State / Region (optional)" placeholder="Dhaka" />
+                        @elseif ($target_rule_type === 'device')
+                            <flux:select wire:model="target_device" label="Device">
+                                <option value="">Select device</option>
+                                <option value="mobile">Mobile</option>
+                                <option value="desktop">Desktop</option>
+                                <option value="tablet">Tablet</option>
+                            </flux:select>
+                        @endif
+
+                        @if ($target_rule_type !== '')
+                            <div class="sm:col-span-2">
+                                <flux:input wire:model="target_url" label="Targeted Destination URL" type="url" placeholder="https://example.com/bd" />
+                            </div>
+                        @endif
+                    </div>
+                </div>
+
+                <div class="space-y-3 border-t border-zinc-200 dark:border-zinc-800 pt-4">
+                    <p class="text-xs font-semibold uppercase tracking-wide text-zinc-500 dark:text-zinc-400">Splash, Overlay &amp; Tracking Pixels</p>
+                    <div class="grid gap-3 md:grid-cols-2">
+                        <flux:select wire:model="splash_page_id" label="Splash / CTA Overlay">
+                            <option value="">Direct Redirect (No Splash)</option>
+                            @foreach ($availableSplashes as $splash)
+                                <option value="{{ $splash->id }}">
+                                    {{ $splash->name }} ({{ ucfirst($splash->kind->value) }})
+                                </option>
+                            @endforeach
+                        </flux:select>
+
+                        <div class="flex items-end pb-2">
+                            <flux:checkbox wire:model="auto_media_splash" label="Auto-embed media page (YouTube, Vimeo, TikTok, SoundCloud, Spotify)" />
+                        </div>
+                    </div>
+
+                    @if (count($availablePixels) > 0)
+                        <div>
+                            <p class="text-xs font-medium text-zinc-600 dark:text-zinc-400 mb-2">Attach Tracking Pixels</p>
+                            <div class="grid gap-2 sm:grid-cols-3">
+                                @foreach ($availablePixels as $pixel)
+                                    <label class="inline-flex items-center gap-2 rounded-lg border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-xs text-zinc-700 dark:text-zinc-200 cursor-pointer">
+                                        <input type="checkbox" wire:model="selected_pixels" value="{{ $pixel->id }}" class="rounded border-zinc-300 dark:border-zinc-600 text-indigo-600 focus:ring-indigo-500" />
+                                        <span class="truncate">{{ $pixel->name }} <span class="text-zinc-400">({{ $pixel->provider->label() }})</span></span>
+                                    </label>
+                                @endforeach
+                            </div>
+                        </div>
+                    @endif
+                </div>
+            </div>
+        </details>
 
         <div class="flex justify-end">
             <flux:button type="submit" variant="primary">Create Short Link</flux:button>

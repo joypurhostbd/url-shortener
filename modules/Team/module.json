@@ -1,0 +1,15 @@
+{
+    "name": "Team",
+    "alias": "team",
+    "description": "Collaborative team workspaces, hashed email invitations, role-based access control, and server-side workspace switching.",
+    "keywords": [
+        "team",
+        "workspace",
+        "tenancy"
+    ],
+    "priority": 1,
+    "providers": [
+        "Modules\\Team\\Providers\\TeamServiceProvider"
+    ],
+    "files": []
+}

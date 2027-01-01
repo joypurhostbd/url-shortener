@@ -1,0 +1,15 @@
+{
+    "name": "Splash",
+    "alias": "splash",
+    "description": "Custom splash pages, 5 CTA overlay types, and whitelisted media auto-page embeds (YouTube, Vimeo, Dailymotion, TikTok, SoundCloud, Spotify).",
+    "keywords": [
+        "splash",
+        "overlay",
+        "media-embed"
+    ],
+    "priority": 2,
+    "providers": [
+        "Modules\\Splash\\Providers\\SplashServiceProvider"
+    ],
+    "files": []
+}

@@ -20,6 +20,13 @@ interface DomainResolver
     public function activeSystemDomains(): array;
 
     /**
+     * System domains plus verified custom domains accessible to the user or workspace.
+     *
+     * @return list<DomainData>
+     */
+    public function availableForUser(int $userId, ?int $workspaceId = null): array;
+
+    /**
      * All active hostnames managed by the platform (used for loop prevention).
      *
      * @return list<string>

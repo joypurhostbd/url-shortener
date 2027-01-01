@@ -27,6 +27,28 @@
                     <flux:sidebar.item icon="identification" :href="route('bio.index')" :current="request()->routeIs('bio.*')" wire:navigate>
                         {{ __('Bio Pages') }}
                     </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="megaphone" :href="route('campaigns.index')" :current="request()->routeIs('campaigns.*')" wire:navigate>
+                        {{ __('Campaigns') }}
+                    </flux:sidebar.item>
+                </flux:sidebar.group>
+
+                <flux:sidebar.group :heading="__('Growth & Team')" class="grid">
+                    <flux:sidebar.item icon="globe-alt" :href="route('domains.index')" :current="request()->routeIs('domains.*')" wire:navigate>
+                        {{ __('Custom Domains') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="signal" :href="route('pixels.index')" :current="request()->routeIs('pixels.*')" wire:navigate>
+                        {{ __('Tracking Pixels') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="sparkles" :href="route('splash.index')" :current="request()->routeIs('splash.*')" wire:navigate>
+                        {{ __('Splash & Overlays') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="user-group" :href="route('team.index')" :current="request()->routeIs('team.*')" wire:navigate>
+                        {{ __('Team & Workspaces') }}
+                    </flux:sidebar.item>
                 </flux:sidebar.group>
             </flux:sidebar.nav>
 

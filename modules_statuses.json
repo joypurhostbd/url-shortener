@@ -5,5 +5,9 @@
     "Link": true,
     "Analytics": true,
     "QrCode": true,
-    "BioPage": true
+    "BioPage": true,
+    "Team": true,
+    "Pixel": true,
+    "Splash": true,
+    "Campaign": true
 }

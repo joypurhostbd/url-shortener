@@ -1,0 +1,30 @@
+{
+    "name": "joypurhost/pixel",
+    "description": "",
+    "authors": [
+        {
+            "name": "JoypurHost Engineering",
+            "email": "dev@joypurhost.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Pixel\\": "app/",
+            "Modules\\Pixel\\Database\\Factories\\": "database/factories/",
+            "Modules\\Pixel\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Pixel\\Tests\\": "tests/"
+        }
+    }
+}

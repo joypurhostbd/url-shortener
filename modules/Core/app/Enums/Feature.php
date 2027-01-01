@@ -12,6 +12,11 @@ enum Feature: string
     case PrivateMode = 'private_mode';
     case Api = 'api';
     case MaintenanceNotice = 'maintenance_notice';
+    case GeoTargeting = 'geo_targeting';
+    case DeviceTargeting = 'device_targeting';
+    case CustomDomains = 'custom_domains';
+    case SplashPages = 'splash_pages';
+    case Pixels = 'pixels';
 
     public function settingKey(): string
     {
@@ -27,6 +32,11 @@ enum Feature: string
             self::PrivateMode => false,
             self::Api => true,
             self::MaintenanceNotice => false,
+            self::GeoTargeting => true,
+            self::DeviceTargeting => true,
+            self::CustomDomains => true,
+            self::SplashPages => true,
+            self::Pixels => true,
         };
     }
 
@@ -39,6 +49,11 @@ enum Feature: string
             self::PrivateMode => 'Private Service Mode',
             self::Api => 'Public REST API',
             self::MaintenanceNotice => 'Maintenance Notice Banner',
+            self::GeoTargeting => 'Geo Targeting (Country & State)',
+            self::DeviceTargeting => 'Device Targeting',
+            self::CustomDomains => 'User Custom Domains',
+            self::SplashPages => 'Splash & CTA Overlay Pages',
+            self::Pixels => 'Tracking Pixels',
         };
     }
 
@@ -51,6 +66,11 @@ enum Feature: string
             self::PrivateMode => 'Restrict service usage to administrator-created accounts only.',
             self::Api => 'Enable authenticated developer API access via Sanctum tokens.',
             self::MaintenanceNotice => 'Display a non-blocking scheduled maintenance banner to users.',
+            self::GeoTargeting => 'Redirect visitors based on country and state/region rules.',
+            self::DeviceTargeting => 'Redirect visitors based on Desktop, Mobile, or Tablet device type.',
+            self::CustomDomains => 'Allow users to connect and verify their own custom short domains.',
+            self::SplashPages => 'Allow custom splash pages, CTA overlays, and media auto-pages.',
+            self::Pixels => 'Allow attaching ad and analytics tracking pixels to links.',
         };
     }
 }

@@ -2,7 +2,19 @@
 
 declare(strict_types=1);
 
-$modules = ['Core', 'Domain', 'Moderation', 'Link', 'Analytics', 'QrCode', 'BioPage'];
+$modules = [
+    'Core',
+    'Domain',
+    'Moderation',
+    'Link',
+    'Analytics',
+    'QrCode',
+    'BioPage',
+    'Team',
+    'Pixel',
+    'Splash',
+    'Campaign',
+];
 
 arch('no debug helpers left in application or modules')
     ->expect(['App', 'Modules'])

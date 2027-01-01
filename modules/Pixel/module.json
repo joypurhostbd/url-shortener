@@ -1,0 +1,15 @@
+{
+    "name": "Pixel",
+    "alias": "pixel",
+    "description": "Tracking pixel management for 16 ad and analytics providers with strict ID validation and safe script rendering.",
+    "keywords": [
+        "pixel",
+        "retargeting",
+        "tracking"
+    ],
+    "priority": 2,
+    "providers": [
+        "Modules\\Pixel\\Providers\\PixelServiceProvider"
+    ],
+    "files": []
+}

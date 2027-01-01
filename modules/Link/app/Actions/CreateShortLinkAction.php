@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Link\Actions;
 
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\ValidationException;
 use Modules\Core\Contracts\FeatureManager;
@@ -16,6 +17,7 @@ use Modules\Link\Data\LinkData;
 use Modules\Link\Enums\LinkStatus;
 use Modules\Link\Events\LinkCreated;
 use Modules\Link\Models\Link;
+use Modules\Link\Models\LinkTargetingRule;
 use Modules\Moderation\Contracts\CaptchaVerifier;
 use Modules\Moderation\Contracts\UrlSafetyChecker;
 
@@ -57,11 +59,27 @@ final class CreateShortLinkAction
             ]);
         }
 
+        foreach ($data->targetingRules as $rule) {
+            $ruleCheck = $this->urlSafety->check($rule->destinationUrl);
+            if (! $ruleCheck->allowed) {
+                throw ValidationException::withMessages([
+                    'targeting_rules' => $ruleCheck->reason ?? 'A targeting destination URL is not allowed.',
+                ]);
+            }
+        }
+
         $domain = $data->domainId !== null
             ? $this->domains->resolveById($data->domainId)
             : $this->domains->defaultDomain();
 
-        if ($domain === null || ! $domain->isActive() || ! $domain->isSystem) {
+        $domainAuthorized = $domain !== null
+            && $domain->isActive()
+            && (
+                $domain->isSystem
+                || (! $isGuest && ($domain->userId === $data->userId || ($data->workspaceId !== null && $domain->workspaceId === $data->workspaceId)))
+            );
+
+        if (! $domainAuthorized) {
             throw ValidationException::withMessages([
                 'domain_id' => 'The selected short domain is not available.',
             ]);
@@ -73,21 +91,55 @@ final class CreateShortLinkAction
             ? Hash::make($data->password)
             : null;
 
-        $link = Link::query()->create([
-            'domain_id' => $domain->id,
-            'user_id' => $data->userId,
-            'anonymous_token' => $isGuest ? $data->anonymousTokenHash : null,
-            'slug' => $slug,
-            'original_url' => $url,
-            'title' => $data->title !== null && trim($data->title) !== '' ? trim($data->title) : null,
-            'status' => LinkStatus::Active,
-            'redirect_type' => $data->redirectType,
-            'password_hash' => $passwordHash,
-            'expires_at' => $data->expiresAt,
-            'max_clicks' => $data->maxClicks !== null && $data->maxClicks > 0 ? $data->maxClicks : null,
-        ]);
+        $link = DB::transaction(static function () use ($data, $domain, $isGuest, $slug, $url, $passwordHash): Link {
+            $created = Link::query()->create([
+                'domain_id' => $domain->id,
+                'user_id' => $data->userId,
+                'workspace_id' => $isGuest ? null : $data->workspaceId,
+                'anonymous_token' => $isGuest ? $data->anonymousTokenHash : null,
+                'slug' => $slug,
+                'original_url' => $url,
+                'custom_params' => $data->customParams !== [] ? $data->customParams : null,
+                'title' => $data->title !== null && trim($data->title) !== '' ? trim($data->title) : null,
+                'status' => LinkStatus::Active,
+                'redirect_type' => $data->redirectType,
+                'splash_page_id' => $isGuest ? null : $data->splashPageId,
+                'auto_media_splash' => ! $isGuest && $data->autoMediaSplash,
+                'password_hash' => $passwordHash,
+                'expires_at' => $data->expiresAt,
+                'max_clicks' => $data->maxClicks !== null && $data->maxClicks > 0 ? $data->maxClicks : null,
+            ]);
 
-        $linkData = $link->toData();
+            foreach ($data->targetingRules as $index => $rule) {
+                LinkTargetingRule::query()->create([
+                    'link_id' => $created->id,
+                    'rule_type' => $rule->ruleType,
+                    'country_code' => $rule->countryCode !== null ? strtoupper($rule->countryCode) : null,
+                    'region' => $rule->region,
+                    'device_type' => $rule->deviceType,
+                    'destination_url' => trim($rule->destinationUrl),
+                    'priority' => $rule->priority > 0 ? $rule->priority : ($index + 1),
+                ]);
+            }
+
+            if (! $isGuest && $data->pixelIds !== []) {
+                $rows = array_map(
+                    static fn (int $pixelId): array => [
+                        'link_id' => $created->id,
+                        'pixel_id' => $pixelId,
+                    ],
+                    array_values(array_unique($data->pixelIds)),
+                );
+
+                DB::table('link_pixels')->insert($rows);
+            }
+
+            return $created;
+        });
+
+        $this->links->invalidateCache($domain->id, $slug);
+
+        $linkData = $link->load('targetingRules')->toData();
 
         LinkCreated::dispatch($linkData);
 
