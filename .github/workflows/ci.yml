@@ -68,7 +68,7 @@ jobs:
         run: echo "dir=$(composer config cache-files-dir)" >> "$GITHUB_OUTPUT"
 
       - name: Cache Composer downloads
-        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ steps.composer-cache.outputs.dir }}
           key: ${{ runner.os }}-composer-${{ hashFiles('**/composer.lock') }}
@@ -118,7 +118,18 @@ jobs:
           php artisan migrate --force --no-interaction
           php artisan db:seed --force --no-interaction
           php artisan system:install-lock --by=ci
-          php artisan tinker --execute="\Illuminate\Support\Facades\Cache::put('ci_probe', 'ok', 10); exit(\Illuminate\Support\Facades\Cache::get('ci_probe') === 'ok' ? 0 : 1);"
+          php <<'PHP'
+          <?php
+          require 'vendor/autoload.php';
+          $app = require 'bootstrap/app.php';
+          $app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+          Illuminate\Support\Facades\Cache::put('ci_probe', 'ok', 10);
+          if (Illuminate\Support\Facades\Cache::get('ci_probe') !== 'ok') {
+              fwrite(STDERR, "Redis cache probe failed.\n");
+              exit(1);
+          }
+          echo "Redis cache probe OK.\n";
+          PHP
           rm -f storage/app/installed.lock
 
       - name: Run test suite (Pest + 20-Module Arch)
