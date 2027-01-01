@@ -4,6 +4,29 @@ Chronological engineering log updated after every completed milestone.
 
 ---
 
+## 2027-01-01 — Phase 1: Core Link Shortener, System Domains & Moderation
+
+- **Status:** Verified
+- **Approved scope:** Phase 1 per `implementation_plan.md` (`modules/Domain`, `modules/Moderation`, `modules/Link`, Redirect Engine, Livewire UI, Private Service Mode & Registration enforcement).
+- **Completed:**
+  - Built **`modules/Domain`**: `domains` table (ULID `public_id`, lowercase host normalization, single-default invariant, Phase 3 custom-domain columns), `DomainResolver` contract, Redis-cached `CachedEloquentDomainResolver` (plain-array serialization safe under Laravel 13 `allowed_classes => false`), `SystemDomainSeeder` (derived from `APP_URL`), and Filament 5 `DomainFilamentPlugin` + `DomainResource` (`/admin/domains`).
+  - Built **`modules/Moderation`**: `blacklist_rules` table (`domain`, `tld`, `keyword`, `regex`), `DefaultUrlSafetyChecker` (HTTP/HTTPS scheme enforcement, SSRF/loopback/private-IP guard, platform redirect-loop prevention, cached blacklist evaluation), Strategy-pattern `CaptchaVerifier` (`none`, `reCAPTCHA v3`, `Cloudflare Turnstile`, encrypted secret key storage, fail-closed HTTP checks), and Filament 5 `ModerationFilamentPlugin` (`BlacklistRuleResource`, `ManageModerationSettings`).
+  - Built **`modules/Link`**: `links` table, `RandomBase62SlugGenerator` (collision-safe, reserved-slug aware), Redis-cached `CachedEloquentLinkRepository` (plain-array serialization), single-source-of-truth Actions (`CreateShortLinkAction`, `UpdateShortLinkAction`, `DeleteShortLinkAction`, `ResolveRedirectAction`), strict `LinkPolicy`, async `LinkClicked` event + queued `IncrementLinkClickCount` listener, catch-all redirect engine (`GET /{slug}`), rate-limited password unlock (`/l/{publicId}/unlock`), `410 Gone` states, Livewire 4 `GuestShortener` (homepage + Anonymous Last-10 History via SHA-256 hashed `HttpOnly` cookie token) & `LinkManager` (`/dashboard`, `/links`), and Filament 5 `LinkFilamentPlugin` + `LinkResource` (`/admin/links`).
+  - Enforced `Feature::PrivateMode` and `Feature::Registration` server-side via `EnsureRegistrationEnabled` middleware.
+  - Hardened Redis DTO caching (`DomainData::toArray/fromArray`, `LinkData::toArray/fromArray`) after live browser smoke testing caught Laravel 13's `allowed_classes => false` Redis unserialize protection.
+  - Expanded `tests/Arch/ArchitectureTest.php` to enforce zero cross-module Eloquent model imports across `Core`, `Domain`, `Moderation`, `Link`, and `App`.
+- **Verification evidence:**
+  - `php artisan module:list` → `[Enabled] Core [0], Domain [1], Moderation [2], Link [3]`.
+  - `php artisan migrate:fresh --seed` → 12 migrations + 4 seeders (`Roles`, `Core`, `Domain`, `SuperAdmin`) passed cleanly on MariaDB 12.3.2.
+  - `vendor/bin/pint --test` → Passed (0 violations).
+  - `vendor/bin/phpstan analyse` → Passed at **Level 7** (0 errors across `app/` and all 4 modules).
+  - `php artisan test` → **77/77 tests passed** (316 assertions, 7.96s).
+  - `npm run build` → Vite Plus production bundle built in 719ms.
+  - Live browser verification on `http://url-shortener.test` (real MariaDB + Redis) → anonymous URL shortening succeeded (HTTP 200), rendered short URL ready card + Last-10 history with zero console errors; `/admin` redirected cleanly to `/admin/login`.
+- **Next step:** Prepare Phase 2 implementation plan (Queued Click Analytics + GeoIP/Device Rollups, Advanced QR Generator, Bio Profile / Link-in-Bio) and request approval.
+
+---
+
 ## 2027-01-01 — Phase 0: Foundation & Modular Monolith Bootstrap
 
 - **Status:** Verified

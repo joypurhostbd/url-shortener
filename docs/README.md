@@ -22,6 +22,9 @@ Welcome to the engineering and operations documentation for **JoypurHost URL Sho
 
 ### Module References
 - [Core Module](modules/core.md) — Settings store, feature flags, caching, and admin integration
+- [Domain Module](modules/domain.md) — System domains and Redis-cached host resolution
+- [Moderation Module](modules/moderation.md) — URL safety, SSRF guard, blacklist rules, and Captcha strategy
+- [Link Module](modules/link.md) — Short links, redirect engine, password protection, and anonymous history
 
 ### Setup & Operations
 - [Local Development Guide](setup/local-development.md) — Herd, DBngin MariaDB/Redis, seeding, and testing

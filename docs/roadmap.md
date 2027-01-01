@@ -7,7 +7,7 @@
 | Phase | Scope | Status |
 |---|---|---|
 | **Phase 0** | Laravel 13 skeleton, modular monolith infra, `Core` module (settings/flags), auth, roles, Filament 5 admin shell, Redis, CI, docs, Git | **Verified** |
-| **Phase 1** | Core Link Shortener, redirect engine, password/expiry, system domains, anonymous shortening & last-10 history, URL validation/blacklist, Captcha, Private Service mode | Planned |
+| **Phase 1** | Core Link Shortener, redirect engine, password/expiry, system domains, anonymous shortening & last-10 history, URL validation/blacklist, Captcha, Private Service mode | **Verified** |
 | **Phase 2** | Click analytics ingestion (queued), GeoIP/Device parsing, daily rollups & charts, Advanced QR Generator, Bio Profile / Link in Bio | Planned |
 | **Phase 3** | Workspaces & Teams, Custom Domains (DNS verification), Campaigns & Link Rotator, Geo/Device Targeting, Custom Params & UTMs, Splash & Overlay & Media Pages, Pixel Tracking | Planned |
 | **Phase 4** | SaaS Plans, feature/quota enforcement, Invoices, PayPal, bKash (tokenized), Bank Transfer (manual approval), verified idempotent webhooks | Planned |
@@ -28,21 +28,21 @@ Status legend: `Planned` · `In Progress` · `Done` · `Verified`
 | 3 | Advanced QR Generator (types, colors, logo, shapes, scan stats) | `QrCode`, `Analytics` | 2 | Planned |
 | 4 | SaaS Billing (PayPal, bKash, Bank Transfer) | `Billing` | 4 | Planned |
 | 5 | Team Feature (workspaces, invites, roles) | `Team`, `Core` | 3 | Planned |
-| 6 | Custom Domains (user + admin domain pools, DNS verify) | `Domain` | 1, 3 | Planned |
+| 6 | Custom Domains (user + admin domain pools, DNS verify) | `Domain` | 1, 3 | In Progress |
 | 7 | Campaigns & Link Rotator | `Campaign`, `Link` | 3 | Planned |
 | 8 | Splash, CTA Overlays & Media Auto-Pages | `Splash`, `Link` | 3 | Planned |
 | 9 | Geotargeting (country/state) & Device Targeting | `Link`, `Analytics` | 3 | Planned |
 | 10 | Custom Parameters & UTM Builder | `Link` | 3 | Planned |
 | 11 | Pixel Tracking (15+ ad/analytics providers) | `Pixel`, `Link` | 3 | Planned |
 | 12 | Slack, WordPress & Zapier Integrations | `Integration`, `integrations/wordpress` | 5 | Planned |
-| 13 | Private Service Mode (admin-only account creation) | `Core`, `Identity` | 0 (flag), 1 (enforced) | In Progress |
-| 14 | Anonymous User History (last 10 URLs) | `Link`, `Core` | 1 | Planned |
+| 13 | Private Service Mode (admin-only account creation) | `Core`, `Identity` | 0 (flag), 1 (enforced) | Verified |
+| 14 | Anonymous User History (last 10 URLs) | `Link`, `Core` | 1 | Verified |
 | 15 | Social Logins (Google, Facebook, X) | `Identity` | 5 | Planned |
 | 16 | Easy Translation (DB language manager & menu) | `Localization` | 6 | Planned |
 | 17 | Full-Featured Blog | `Cms` | 6 | Planned |
 | 18 | Dedicated Help Center | `Cms` | 6 | Planned |
 | 19 | Advanced API System (Sanctum API keys + v1 endpoints) | `Developer` | 0 (Sanctum), 5 (API) | In Progress |
-| 20 | URL Validation, Blacklist & Captcha (reCAPTCHA v3 / Turnstile) | `Moderation` | 1 | Planned |
+| 20 | URL Validation, Blacklist & Captcha (reCAPTCHA v3 / Turnstile) | `Moderation` | 1 | Verified |
 | 21 | Full-Featured Administration Panel (Filament 5) | Host + Module Plugins | 0 (shell), 1–7 | In Progress |
 | 22 | Responsive Template (3 Schemes incl. Dark Mode + Safe Template Editor + Child Themes) | `Appearance` | 6 | Planned |
 | 23 | Quick & Easy Web Installer | `System` | 7 | Planned |

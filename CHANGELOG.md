@@ -7,6 +7,27 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Phase 1 (Core Link Shortener, System Domains & Moderation)
+- Created `modules/Domain`:
+  - `domains` table with ULID `public_id`, lowercase host normalization, single-default invariant, and Phase 3 custom-domain columns (`user_id`, `verified_at`).
+  - `DomainResolver` contract and Redis-cached `CachedEloquentDomainResolver` with automatic cache invalidation.
+  - `SystemDomainSeeder` dynamically seeding the primary domain from `config('app.url')`.
+  - Filament 5 `DomainFilamentPlugin` & `DomainResource` (`/admin/domains`).
+- Created `modules/Moderation`:
+  - `blacklist_rules` table (`domain`, `tld`, `keyword`, `regex`) with cached active-rule lookups and regex validation.
+  - `UrlSafetyChecker` enforcing HTTP/HTTPS schemes, SSRF/loopback/private-IP blocking, platform redirect-loop defense, and blacklist rules.
+  - Strategy-pattern `CaptchaVerifier` supporting `none`, `Google reCAPTCHA v3`, and `Cloudflare Turnstile` (encrypted secret key storage, fail-closed HTTP verification).
+  - Filament 5 `ModerationFilamentPlugin`, `BlacklistRuleResource` (`/admin/blacklist-rules`), and `ManageModerationSettings` (`/admin/moderation-settings`).
+- Created `modules/Link`:
+  - `links` table supporting custom aliases, 301/302 redirects, password protection, expiration, click caps, and hashed anonymous history tokens.
+  - `RandomBase62SlugGenerator` (collision-safe, reserved-slug aware) and Redis-cached `CachedEloquentLinkRepository`.
+  - Single-source-of-truth Actions (`CreateShortLinkAction`, `UpdateShortLinkAction`, `DeleteShortLinkAction`, `ResolveRedirectAction`), strict `LinkPolicy`, and async `LinkClicked` event + queued `IncrementLinkClickCount` listener.
+  - Catch-all redirect engine (`GET /{slug}`), rate-limited password unlock flow (`/l/{publicId}/unlock`), and `410 Gone` unavailable states.
+  - Livewire 4 + Flux 2 `GuestShortener` (homepage + Anonymous Last-10 History) and `LinkManager` (`/dashboard`, `/links`).
+  - Filament 5 `LinkFilamentPlugin` & `LinkResource` (`/admin/links`).
+- Enforced `Feature::PrivateMode` and `Feature::Registration` server-side via `EnsureRegistrationEnabled` middleware.
+- Expanded `tests/Arch/ArchitectureTest.php` to enforce zero cross-module Eloquent model imports across `Core`, `Domain`, `Moderation`, `Link`, and `App`.
+
 ### Added — Phase 0 (Foundation & Modular Monolith Infrastructure)
 - Bootstrapped Laravel 13 application on PHP 8.6 with the official Livewire 4 starter kit (Flux 2, Fortify authentication with 2FA and Passkeys, Tailwind CSS 4, Vite Plus).
 - Configured modular monolith architecture using `nwidart/laravel-modules` v13 (`modules/` directory, `Modules\` namespace, custom stubs in `stubs/modules/`, automatic Composer autoloading via `wikimedia/composer-merge-plugin`).

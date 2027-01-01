@@ -7,14 +7,16 @@ All modules reside under `modules/<StudlyName>/` with root PSR-4 namespace `Modu
 | Module | Status | Owned Tables | Public Contracts | Filament Plugin |
 |---|---|---|---|---|
 | **Core** | Active (Phase 0) | `settings` | `SettingsRepository`, `FeatureManager` | `Modules\Core\Filament\CoreFilamentPlugin` |
+| **Domain** | Active (Phase 1) | `domains` | `DomainResolver` | `Modules\Domain\Filament\DomainFilamentPlugin` |
+| **Moderation** | Active (Phase 1) | `blacklist_rules` | `UrlSafetyChecker`, `CaptchaVerifier` | `Modules\Moderation\Filament\ModerationFilamentPlugin` |
+| **Link** | Active (Phase 1) | `links` | `SlugGenerator`, `LinkRepository` | `Modules\Link\Filament\LinkFilamentPlugin` |
 
-## Planned Modules (Phases 1–7)
+## Planned Modules (Phases 2–7)
 
 | Module | Phase | Primary Responsibilities |
 |---|---|---|
-| **Link** | 1, 3 | Short links, slug generation, redirect engine, password/expiry/limits, geo/device rules, rotator, UTMs, anonymous last-10 history |
-| **Domain** | 1, 3 | Admin system domains, user custom domains, DNS TXT/CNAME verification, root/404 domain redirects |
-| **Moderation** | 1 | URL validation, domain/TLD/keyword/regex blacklists, optional Safe Browsing, abuse reports, reCAPTCHA v3 / Turnstile |
+| **Domain** (Phase 3 expansion) | 3 | User custom domains, DNS TXT/CNAME verification |
+| **Link** (Phase 3 expansion) | 3 | Geo/device targeting rules, rotator, UTMs |
 | **Analytics** | 2 | Queued click/scan ingestion, bot filtering, GeoIP (MaxMind), device/browser/OS detection, daily rollups, CSV export |
 | **QrCode** | 2 | Multi-type QR codes, colors/logo/shapes, dynamic short-link QR, scan tracking, PNG/SVG/PDF export |
 | **BioPage** | 2 | Link-in-bio profiles, modular widget blocks, themes/colors, custom slug/domain, traffic analytics |
