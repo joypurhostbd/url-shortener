@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Zero-Terminal 2-Stage Web Installer & CI Restoration
+- Added **Stage 1 pre-vendor pure-PHP bootstrapper** (`bootstrap/web_installer.php`, gated from `public/index.php` only when `storage/app/installed.lock` is absent and `vendor/` or valid 32-byte `APP_KEY` is missing): runs PHP 8.6 checks, browser-triggered `composer install --no-dev` (`flock()` mutex, non-blocking `stream_select()` pipes, SHA-384-verified `composer.phar` fallback), live PDO DB test (DSN validation + `ATTR_LOCAL_INFILE => false`), real Redis `AUTH`/`PING` probe (auto-falling back to `file` + `database` queue), HMAC-bound `SameSite=Strict` CSRF + `Cache-Control: no-store`, and `0600` atomic `.env` + `APP_KEY` generation.
+- Enhanced **Stage 2 (`modules/System`)**: added `RedirectToInstallerIfUninstalled` middleware (`/` → `/install` on fresh instances), made `ApplyActiveLocale` empty-DB safe, replaced `Cache::lock` with pre-migration `flock()`, wrapped Super Admin creation in `DB::transaction()`, wrote `installed.lock` immediately after commit before running `storage:link` + `filament:assets` + `optimize:clear`, and removed `/public/build` from `.gitignore` so servers without Node.js render full UI immediately.
+- Restored `.github/` tracking in Git (`.github/workflows/ci.yml` & `.github/dependabot.yml`) so GitHub Actions CI runs automatically on pushes.
+- Completed independent EGM security audit (`egm-design`) on the 2-Stage Web Installer and resolved all Critical, High, and Medium findings.
+
 ### Added — Universal Git Management Integration (`modules/System`) & CI Upgrade
 - Extended `modules/System` incrementally with a hardened **Universal Git Deployment Manager** adapted from `maccpro/universal-git-management` (zero duplicate code, preserving the existing Ed25519 Signed ZIP Updater and sharing `system:update:lock`):
   - Added `system_git_deployments` and `system_git_deployment_steps` tables, `DeploymentStatus` / `StepStatus` / `DeploymentTrigger` / `GitDeployStrategy` enums, `ProcessRunner` / `GitEngine` / `GitDeploymentStrategy` contracts, and DTOs.

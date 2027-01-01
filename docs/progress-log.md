@@ -4,6 +4,21 @@ Chronological engineering log updated after every completed milestone.
 
 ---
 
+## 2027-01-01 — Zero-Terminal 2-Stage Web Installer & GitHub Actions CI Restoration
+
+- **Status:** Verified
+- **Completed:**
+  - Built **Stage 1** (`public/index.php` fast-path guard + `bootstrap/web_installer.php`) enabling browser-only `composer install --no-dev`, live PDO testing, Redis `AUTH`/`PING` auto-detection (`file`/`database` fallback), `0600` atomic `.env` + 32-byte `APP_KEY` creation, and HMAC-bound CSRF with zero runtime overhead once `storage/app/installed.lock` exists.
+  - Upgraded **Stage 2** (`modules/System`): `RedirectToInstallerIfUninstalled`, empty-DB-safe `ApplyActiveLocale`, pre-migration `flock()`, transactional Super Admin creation + immediate `installed.lock`, automatic `storage:link` + `filament:assets` + `optimize:clear`, and inline-CSS fallback in `install.blade.php`.
+  - Tracked compiled `public/build/` assets (~570 KB) in Git for zero-Node.js hosting panels and restored `.github/` tracking so GitHub Actions CI runs automatically.
+  - Resolved all Critical/High/Medium findings from independent **EGM Security Audit** (`egm-design`).
+- **Verification evidence:**
+  - `php -l public/index.php`, `php -l bootstrap/web_installer.php`, `vendor/bin/pint --test` → Passed (`0` violations).
+  - `composer analyse` → Passed at **Level 7** (`0` errors).
+  - `php artisan test` → **142/142 tests passed** (`1,736+` assertions).
+
+---
+
 ## 2027-01-01 — Post-Phase 7 Enhancement: Universal Git Management Integration (`modules/System`) & CI Upgrade
 
 - **Status:** Verified

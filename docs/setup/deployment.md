@@ -192,14 +192,13 @@ php artisan optimize
 php artisan filament:optimize
 ```
 
-### Option B — Hardened Web Installer (`/install`)
+### Option B — Zero-Terminal 2-Stage Web Installer (Browser Only — No SSH Needed)
 
-1. Deploy files, pre-configure `.env` database credentials (`DB_*`) and `APP_KEY`, set a one-time `INSTALLER_TOKEN` in `.env`, and leave `storage/app/installed.lock` absent with no `super-admin` user seeded.
-2. Visit `https://short.joypurhost.com/install?token=<INSTALLER_TOKEN>` over HTTPS (rate-limited to `10/min`).
-3. Verify all PHP 8.6 runtime extensions and writable directory checks pass.
-4. Submit Site Name, Application URL, and Super Admin credentials (`min:12` password).
-5. `RunWebInstallAction` persists whitelisted `APP_NAME`/`APP_URL` to `.env` atomically (preserving `APP_KEY` and `0600` permissions), executes `migrate --force` and core/module seeders, creates the `super-admin`, and atomically writes `storage/app/installed.lock` (`0600`).
-6. Once locked, every subsequent request to `/install` returns **HTTP 404** (`EnsureNotInstalled` middleware). Remove `INSTALLER_TOKEN` from `.env`.
+1. Pull or upload the repository files (compiled `public/build/` assets are included in Git) and point your domain's **Document Root** to `/public` (e.g., `/go.joypurhost.com/public`).
+2. Create an empty MariaDB/MySQL database and user in your hosting panel (Enhance Panel / JoypurHost Custom Web Panel).
+3. Open `https://your-domain.com/` (or `/install`) directly in your browser:
+   - **Stage 1 (`bootstrap/web_installer.php` — Pure PHP 8.6):** Runs automatically only when `storage/app/installed.lock` is absent and `vendor/` or `.env`/`APP_KEY` is missing. Checks PHP 8.6 extensions, runs `composer install --no-dev` directly from the browser (with `flock()` mutex, non-blocking pipes, and SHA-384-verified `composer.phar` fallback), verifies MariaDB/MySQL via live PDO (`ATTR_LOCAL_INFILE => false`), tests Redis via real `AUTH` + `PING` (automatically selecting `file` cache/session + `database` queue when Redis is absent or locked), generates a 32-byte `APP_KEY`, writes `.env` (`0600`) atomically, and redirects to `/install`.
+   - **Stage 2 (`/install` — Laravel `modules/System`):** Runs `migrate --force`, seeds all 7 core/module seeders, creates your `super-admin` inside `DB::transaction()`, writes `storage/app/installed.lock` (`0600`) immediately (permanently locking Stage 1 & Stage 2 to **HTTP 404**), publishes Filament admin assets (`filament:assets`), links `public/storage` (`storage:link`), and removes temporary bootstrap files (`storage/app/installer/`).
 
 ---
 
