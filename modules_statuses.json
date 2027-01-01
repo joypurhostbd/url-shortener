@@ -10,5 +10,9 @@
     "Pixel": true,
     "Splash": true,
     "Campaign": true,
-    "Billing": true
+    "Billing": true,
+    "Identity": true,
+    "Developer": true,
+    "Integration": true,
+    "AiCopilot": true
 }

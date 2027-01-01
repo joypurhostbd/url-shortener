@@ -54,6 +54,20 @@
                         {{ __('Billing & Plans') }}
                     </flux:sidebar.item>
                 </flux:sidebar.group>
+
+                <flux:sidebar.group :heading="__('AI & Developer')" class="grid">
+                    <flux:sidebar.item icon="cpu-chip" :href="route('ai-copilot.index')" :current="request()->routeIs('ai-copilot.*')" wire:navigate>
+                        {{ __('AI Copilot') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="command-line" :href="route('developer.index')" :current="request()->routeIs('developer.*')" wire:navigate>
+                        {{ __('Developer API') }}
+                    </flux:sidebar.item>
+
+                    <flux:sidebar.item icon="bolt" :href="route('integrations.index')" :current="request()->routeIs('integrations.*')" wire:navigate>
+                        {{ __('Integrations') }}
+                    </flux:sidebar.item>
+                </flux:sidebar.group>
             </flux:sidebar.nav>
 
             <flux:spacer />

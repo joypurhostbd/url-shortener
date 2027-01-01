@@ -1,0 +1,30 @@
+{
+    "name": "joypurhost/developer",
+    "description": "",
+    "authors": [
+        {
+            "name": "JoypurHost Engineering",
+            "email": "dev@joypurhost.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Developer\\": "app/",
+            "Modules\\Developer\\Database\\Factories\\": "database/factories/",
+            "Modules\\Developer\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Developer\\Tests\\": "tests/"
+        }
+    }
+}

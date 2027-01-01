@@ -1,0 +1,11 @@
+{
+    "name": "Developer",
+    "alias": "developer",
+    "description": "Sanctum API key management, versioned REST API v1, per-plan API entitlement checks, and OpenAPI 3.1 specification.",
+    "keywords": ["developer", "api", "sanctum", "openapi", "rest"],
+    "priority": 5,
+    "providers": [
+        "Modules\\Developer\\Providers\\DeveloperServiceProvider"
+    ],
+    "files": []
+}

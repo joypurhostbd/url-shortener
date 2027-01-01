@@ -1,0 +1,11 @@
+{
+    "name": "AiCopilot",
+    "alias": "ai-copilot",
+    "description": "AI Copilot generating short-link slugs, bio pages, and click insights via OpenAI, Gemini, or Claude with metered monthly credits and rate limits.",
+    "keywords": ["ai", "copilot", "openai", "gemini", "claude", "credits"],
+    "priority": 5,
+    "providers": [
+        "Modules\\AiCopilot\\Providers\\AiCopilotServiceProvider"
+    ],
+    "files": []
+}

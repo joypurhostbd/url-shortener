@@ -18,6 +18,9 @@ enum Feature: string
     case SplashPages = 'splash_pages';
     case Pixels = 'pixels';
     case SaasBilling = 'saas_billing';
+    case AiCopilot = 'ai_copilot';
+    case Integrations = 'integrations';
+    case SocialLogins = 'social_logins';
 
     public function settingKey(): string
     {
@@ -39,6 +42,9 @@ enum Feature: string
             self::SplashPages => true,
             self::Pixels => true,
             self::SaasBilling => true,
+            self::AiCopilot => true,
+            self::Integrations => true,
+            self::SocialLogins => true,
         };
     }
 
@@ -57,6 +63,9 @@ enum Feature: string
             self::SplashPages => 'Splash & CTA Overlay Pages',
             self::Pixels => 'Tracking Pixels',
             self::SaasBilling => 'SaaS Billing & Plan Quotas',
+            self::AiCopilot => 'AI Copilot (OpenAI / Gemini / Claude)',
+            self::Integrations => 'Slack, Zapier & Outgoing Webhooks',
+            self::SocialLogins => 'Social Logins (Google, Facebook, X)',
         };
     }
 
@@ -75,6 +84,9 @@ enum Feature: string
             self::SplashPages => 'Allow custom splash pages, CTA overlays, and media auto-pages.',
             self::Pixels => 'Allow attaching ad and analytics tracking pixels to links.',
             self::SaasBilling => 'Enable subscription plans, payment gateways, and plan quota enforcement.',
+            self::AiCopilot => 'Allow metered AI generation of slugs, bio pages, and click insights.',
+            self::Integrations => 'Allow Slack slash commands, Zapier REST hooks, and outgoing webhooks.',
+            self::SocialLogins => 'Allow users to sign in via configured OAuth 2.0 social providers.',
         };
     }
 }

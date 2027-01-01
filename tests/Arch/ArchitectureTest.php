@@ -15,6 +15,10 @@ $modules = [
     'Splash',
     'Campaign',
     'Billing',
+    'Identity',
+    'Developer',
+    'Integration',
+    'AiCopilot',
 ];
 
 arch('no debug helpers left in application or modules')

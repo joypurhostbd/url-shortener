@@ -1,0 +1,11 @@
+{
+    "name": "Integration",
+    "alias": "integration",
+    "description": "Slack slash commands, Zapier REST Hooks, queued HMAC-signed outgoing webhooks, and WordPress integration.",
+    "keywords": ["integration", "slack", "zapier", "webhooks", "wordpress"],
+    "priority": 5,
+    "providers": [
+        "Modules\\Integration\\Providers\\IntegrationServiceProvider"
+    ],
+    "files": []
+}

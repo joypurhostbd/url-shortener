@@ -19,6 +19,7 @@ return Application::configure(basePath: dirname(__DIR__))
 
         $middleware->validateCsrfTokens(except: [
             'webhooks/billing/*',
+            'webhooks/integrations/*',
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

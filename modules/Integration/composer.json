@@ -1,0 +1,30 @@
+{
+    "name": "joypurhost/integration",
+    "description": "",
+    "authors": [
+        {
+            "name": "JoypurHost Engineering",
+            "email": "dev@joypurhost.com"
+        }
+    ],
+    "extra": {
+        "laravel": {
+            "providers": [],
+            "aliases": {
+
+            }
+        }
+    },
+    "autoload": {
+        "psr-4": {
+            "Modules\\Integration\\": "app/",
+            "Modules\\Integration\\Database\\Factories\\": "database/factories/",
+            "Modules\\Integration\\Database\\Seeders\\": "database/seeders/"
+        }
+    },
+    "autoload-dev": {
+        "psr-4": {
+            "Modules\\Integration\\Tests\\": "tests/"
+        }
+    }
+}
