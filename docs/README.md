@@ -33,6 +33,10 @@ Welcome to the engineering and operations documentation for **JoypurHost URL Sho
 - [Splash Module](modules/splash.md) — Custom splash pages, 5 CTA overlays, and 6-platform auto-media embeds
 - [Campaign Module](modules/campaign.md) — Shareable `/c/{slug}` hubs, sequential/weighted `/r/{slug}` rotators, and aggregated analytics
 - [Billing Module](modules/billing.md) — SaaS plans, quota/feature entitlements, immutable invoices, PayPal, bKash Tokenized, Bank Transfer approvals, and idempotent webhooks
+- [Identity Module](modules/identity.md) — Google, Facebook, and X (PKCE) OAuth 2.0 social logins extending Fortify auth
+- [Developer Module](modules/developer.md) — Sanctum API key management, versioned REST API v1, and OpenAPI 3.1 specification
+- [Integration Module](modules/integration.md) — Slack slash commands, Zapier REST hooks, queued HMAC-signed webhooks, and WordPress companion plugin
+- [AI Copilot Module](modules/ai-copilot.md) — OpenAI, Gemini, and Claude slug/bio/insights generator with atomic monthly credit metering and rate limits
 
 ### Setup & Operations
 - [Local Development Guide](setup/local-development.md) — Herd, DBngin MariaDB/Redis, seeding, and testing

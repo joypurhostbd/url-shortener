@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added — Phase 5 (Developer API v1, Slack/Zapier/WordPress Integrations, AI Copilot & Social Logins)
+- Extended `modules/Core` with `Feature::AiCopilot`, `Feature::Integrations`, `Feature::SocialLogins`; exempted `webhooks/integrations/*` from CSRF in `bootstrap/app.php`.
+- Created `modules/Identity` (`priority: 3`): Google, Facebook, and X (OAuth 2.0 + PKCE S256) social logins respecting `Feature::PrivateMode` & `Feature::Registration`, `social_accounts` table, conditional `/login` buttons, and `/admin/social-auth-settings`.
+- Created `modules/Developer` (`priority: 5`): Sanctum REST API v1 (`/api/v1/me`, `/api/v1/domains`, `/api/v1/links` CRUD + `/stats`, `/api/v1/openapi.json`), `EnsureApiAccess` plan gate, `/developer` Livewire API Key Manager, and `/admin/api-tokens`.
+- Created `modules/Integration` (`priority: 5`) & `integrations/wordpress/joypurhost-shortener/`: queued SSRF-protected HMAC-signed webhooks (`DeliverWebhookJob`), Zapier REST Hooks (`/api/v1/hooks/*`), signed Slack `/shorten` slash command, `/integrations` UI, Filament admin, and WordPress companion plugin.
+- Created `modules/AiCopilot` (`priority: 5`): OpenAI, Google Gemini, and Anthropic Claude strategy providers generating slugs, Bio copy, and click insights with atomic monthly credit metering (`ai_credit_ledgers`, `ai_usage_logs`), per-minute rate limits, automatic refund on upstream errors, `/ai-copilot` UI, and `/admin/ai-settings` + `/admin/ai-usage-logs`.
+- Expanded `tests/Arch/ArchitectureTest.php` dynamically across all 16 active modules.
+
 ### Added — Phase 4 (SaaS Billing, Quotas, Invoices & Payment Gateways)
 - Extended `modules/Core` with `Feature::SaasBilling`; exempted `webhooks/billing/*` from CSRF in `bootstrap/app.php`; reserved `billing`, `pricing`, `invoices`, `webhooks` slugs in `modules/Link`.
 - Created `modules/Billing` (`priority: 1`):

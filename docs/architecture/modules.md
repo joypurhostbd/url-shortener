@@ -2,11 +2,11 @@
 
 All modules reside under `modules/<StudlyName>/` with root PSR-4 namespace `Modules\<StudlyName>\`. Module `composer.json` files are automatically merged by `wikimedia/composer-merge-plugin`.
 
-## Active Modules (12)
+## Active Modules (16)
 
 | Module | Status | Owned Tables | Public Contracts | Filament Plugin |
 |---|---|---|---|---|
-| **Core** | Active (Phase 0, 3, 4) | `settings` | `SettingsRepository`, `FeatureManager` | `Modules\Core\Filament\CoreFilamentPlugin` |
+| **Core** | Active (Phase 0, 3, 4, 5) | `settings` | `SettingsRepository`, `FeatureManager` | `Modules\Core\Filament\CoreFilamentPlugin` |
 | **Domain** | Active (Phase 1, 3) | `domains` | `DomainResolver`, `DnsVerifier` | `Modules\Domain\Filament\DomainFilamentPlugin` |
 | **Moderation** | Active (Phase 1) | `blacklist_rules` | `UrlSafetyChecker`, `CaptchaVerifier` | `Modules\Moderation\Filament\ModerationFilamentPlugin` |
 | **Link** | Active (Phase 1, 3) | `links`, `link_targeting_rules`, `link_pixels` | `SlugGenerator`, `LinkRepository` | `Modules\Link\Filament\LinkFilamentPlugin` |
@@ -18,15 +18,15 @@ All modules reside under `modules/<StudlyName>/` with root PSR-4 namespace `Modu
 | **Splash** | Active (Phase 3) | `splash_pages` | `SplashResolver`, `MediaPageDetector` | `Modules\Splash\Filament\SplashFilamentPlugin` |
 | **Campaign** | Active (Phase 3) | `campaigns`, `campaign_links` | — (Actions & Policy) | `Modules\Campaign\Filament\CampaignFilamentPlugin` |
 | **Billing** | Active (Phase 4) | `plans`, `subscriptions`, `invoices`, `payment_transactions`, `billing_webhook_events` | `EntitlementChecker`, `PaymentGateway` | `Modules\Billing\Filament\BillingFilamentPlugin` |
+| **Identity** | Active (Phase 5) | `social_accounts` | `SocialOAuthProvider` | `Modules\Identity\Filament\IdentityFilamentPlugin` |
+| **Developer** | Active (Phase 5) | Uses Sanctum `personal_access_tokens` | REST API v1 + OpenAPI 3.1 | `Modules\Developer\Filament\DeveloperFilamentPlugin` |
+| **Integration** | Active (Phase 5) | `webhook_endpoints`, `webhook_deliveries`, `slack_installations` | Zapier REST Hooks + Slack + WP Plugin | `Modules\Integration\Filament\IntegrationFilamentPlugin` |
+| **AiCopilot** | Active (Phase 5) | `ai_credit_ledgers`, `ai_usage_logs` | `AiTextProvider` | `Modules\AiCopilot\Filament\AiCopilotFilamentPlugin` |
 
-## Planned Modules (Phases 5–7)
+## Planned Modules (Phases 6–7)
 
 | Module | Phase | Primary Responsibilities |
 |---|---|---|
-| **Developer** | 5 | Sanctum API key management, versioned REST API v1, per-plan rate limits, OpenAPI documentation |
-| **Integration** | 5 | Slack slash commands, Zapier REST hooks, outgoing webhooks, WordPress companion plugin (`integrations/wordpress/`) |
-| **AiCopilot** | 5 | `laravel/ai` integration (OpenAI/Gemini/Anthropic), slug/bio/insight generation, monthly credit ledger & rate limits |
-| **Identity** | 5 | Social logins via Socialite (Google, Facebook, X) extending host Fortify auth |
 | **Cms** | 6 | Blog posts/categories/SEO, custom pages, Help Center categories/articles/FAQ |
 | **Localization** | 6 | DB-backed language manager, translation editor, JSON import/export, dynamic locale switcher |
 | **Appearance** | 6 | 3 color schemes (default/light/dark), child themes, safe whitelist-based template editor, ad slots |

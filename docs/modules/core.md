@@ -47,6 +47,9 @@ Autoloaded via `modules/Core/composer.json`:
 | `Feature::SplashPages` | `features.splash_pages` | `true` |
 | `Feature::Pixels` | `features.pixels` | `true` |
 | `Feature::SaasBilling` | `features.saas_billing` | `true` |
+| `Feature::AiCopilot` | `features.ai_copilot` | `true` |
+| `Feature::Integrations` | `features.integrations` | `true` |
+| `Feature::SocialLogins` | `features.social_logins` | `true` |
 
 ## Admin Panel Integration
 

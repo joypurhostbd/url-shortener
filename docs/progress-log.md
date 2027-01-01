@@ -4,6 +4,29 @@ Chronological engineering log updated after every completed milestone.
 
 ---
 
+## 2027-01-01 — Phase 5: Developer REST API v1, Slack/Zapier/WordPress Integrations, AI Copilot & Social Logins
+
+- **Status:** Verified
+- **Approved scope:** Phase 5 per `implementation_plan.md` (`modules/Identity`, `modules/Developer`, `modules/Integration`, `modules/AiCopilot`, WordPress companion plugin, 16-module Arch tests).
+- **Completed:**
+  - Extended **`modules/Core`** with `Feature::AiCopilot`, `Feature::Integrations`, `Feature::SocialLogins`; exempted `webhooks/integrations/*` from CSRF in `bootstrap/app.php`; reserved `ai-copilot`, `auth`, `developer`, `integrations` slugs in `modules/Link`.
+  - Built **`modules/Identity`** (`priority: 3`): `social_accounts` table, Google/Facebook/X (OAuth 2.0 + PKCE S256) providers, session `state` CSRF validation, `HandleSocialCallbackAction` enforcing `Feature::PrivateMode` & `Feature::Registration`, conditional login buttons on `/login`, and Filament `/admin/social-auth-settings`.
+  - Built **`modules/Developer`** (`priority: 5`): Sanctum REST API v1 (`/api/v1/me`, `/api/v1/domains`, `/api/v1/links` CRUD + `/stats`, `/api/v1/openapi.json`), `EnsureApiAccess` middleware (`Feature::Api` + `PlanFeature::ApiAccess`), `/developer` Livewire API Key Manager, and Filament `/admin/api-tokens`.
+  - Built **`modules/Integration`** (`priority: 5`) + **`integrations/wordpress/joypurhost-shortener/`**: `webhook_endpoints`, `webhook_deliveries`, `slack_installations`, queued SSRF-checked HMAC-signed `DeliverWebhookJob` on `LinkCreated`/`LinkClicked`, Zapier REST Hooks (`/api/v1/hooks/*`), fail-closed signed Slack `/shorten` slash command (`/webhooks/integrations/slack/command`), `/integrations` UI, Filament admin, and zero-hardcoded WordPress companion plugin.
+  - Built **`modules/AiCopilot`** (`priority: 5`): `ai_credit_ledgers`, `ai_usage_logs`, OpenAI / Google Gemini / Anthropic Claude strategy providers, atomic `AiCreditMeter` (`DB::transaction()` + `lockForUpdate()`, per-minute rate limit, automatic refund on upstream error), `GenerateSlugSuggestionsAction`, `GenerateBioDraftAction`, `GenerateClickInsightsAction`, `/ai-copilot` workspace, and Filament `/admin/ai-usage-logs` + `/admin/ai-settings`.
+  - Expanded `tests/Arch/ArchitectureTest.php` dynamically across all 16 active modules.
+- **Verification evidence:**
+  - `php artisan module:list` → **16 modules enabled** (`Core [0]` … `Link [99]`).
+  - `php artisan migrate:fresh --seed` → 25 migrations + 5 seeders passed on MariaDB 12.3.2.
+  - `vendor/bin/pint --test` → Passed (0 violations).
+  - `vendor/bin/phpstan analyse --memory-limit=1G` → Passed at **Level 7** (0 errors across `app/` and all 16 modules).
+  - `php artisan test` → **121/121 tests passed** (1,210 assertions, 19.8s).
+  - `npm run build` → Vite Plus bundle built in 1.08s.
+  - Live browser E2E on `http://url-shortener.test` → `/api/v1/openapi.json` (HTTP 200, OpenAPI 3.1.0 JSON) & `/login` (HTTP 200, 0 console/asset errors).
+- **Next step:** Prepare Phase 6 implementation plan (Blog, Custom Pages, Help Center, Easy Translation DB Language Manager, 3-Scheme Themes + Child Themes + Safe Template Editor, Ads) and request approval.
+
+---
+
 ## 2027-01-01 — Phase 4: SaaS Billing, Quotas, Invoices & Payment Gateways (PayPal, bKash, Bank Transfer)
 
 - **Status:** Verified
