@@ -1,0 +1,28 @@
+# JoypurHost URL Shortener — Documentation
+
+Welcome to the engineering and operations documentation for **JoypurHost URL Shortener**, a PHP 8.6 + Laravel 13 modular monolith SaaS.
+
+## Contents
+
+### Planning & Tracking
+- [Implementation Plan](../implementation_plan.md) — Current approved phase plan
+- [Roadmap & Feature Matrix](roadmap.md) — 8-phase delivery plan and 26-feature tracker
+- [Progress Log](progress-log.md) — Chronological record of completed phases and verification evidence
+- [Changelog](../CHANGELOG.md) — Release history
+
+### Architecture
+- [Architecture Overview](architecture/overview.md) — Modular monolith topology, redirect hot-path, and ERD
+- [Module Catalog](architecture/modules.md) — All 20 planned modules, contracts, events, and boundaries
+- Architecture Decision Records (ADRs):
+  - [ADR-0001: Modular Monolith with nwidart/laravel-modules](architecture/decisions/ADR-0001-modular-monolith.md)
+  - [ADR-0002: Workspace-Scoped Single-Database Tenancy](architecture/decisions/ADR-0002-workspace-tenancy.md)
+  - [ADR-0003: Filament 5 Admin Panel with Dynamic Module Plugins](architecture/decisions/ADR-0003-filament-admin-panel.md)
+  - [ADR-0004: MariaDB / MySQL Primary Database & Redis Hot Layer](architecture/decisions/ADR-0004-mariadb-mysql-primary-database.md)
+  - [ADR-0005: Hardened 1-Click Updater & Safe Template Editor](architecture/decisions/ADR-0005-hardened-updater-and-template-editor.md)
+
+### Module References
+- [Core Module](modules/core.md) — Settings store, feature flags, caching, and admin integration
+
+### Setup & Operations
+- [Local Development Guide](setup/local-development.md) — Herd, DBngin MariaDB/Redis, seeding, and testing
+- [Deployment Guide](setup/deployment.md) — JoypurHost custom web panel production architecture (expanded in Phase 7)
