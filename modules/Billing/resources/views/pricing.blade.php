@@ -1,30 +1,5 @@
-<!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
-<head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Pricing — {{ settings('general.site_name', config('app.name')) }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-</head>
-<body class="min-h-screen bg-zinc-50 dark:bg-zinc-950 text-zinc-900 dark:text-zinc-100 antialiased">
-    <header class="border-b border-zinc-200 dark:border-zinc-800 bg-white/80 dark:bg-zinc-900/80 backdrop-blur">
-        <div class="mx-auto max-w-6xl px-6 py-4 flex items-center justify-between">
-            <a href="{{ route('home') }}" class="text-lg font-bold tracking-tight text-indigo-600 dark:text-indigo-400">
-                {{ settings('general.site_name', config('app.name')) }}
-            </a>
-            <div class="flex items-center gap-3 text-sm">
-                @auth
-                    <a href="{{ route('billing.index') }}" class="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700">Billing Dashboard</a>
-                @else
-                    <a href="{{ route('login') }}" class="text-zinc-600 dark:text-zinc-300 hover:underline">Log in</a>
-                    <a href="{{ route('register') }}" class="rounded-lg bg-indigo-600 px-4 py-2 font-medium text-white hover:bg-indigo-700">Get Started</a>
-                @endauth
-            </div>
-        </div>
-    </header>
-
-    <main class="mx-auto max-w-6xl px-6 py-14 space-y-10">
-        <div class="text-center max-w-2xl mx-auto space-y-4">
+<x-layouts.public :title="t_ui('nav_pricing', 'Pricing')" max-width="max-w-6xl" main-class="py-14 space-y-10">
+    <div class="text-center max-w-2xl mx-auto space-y-4">
             <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">Simple, Transparent Plans</h1>
             <p class="text-zinc-600 dark:text-zinc-400">
                 Scale your short links, QR codes, Bio profiles, custom domains, campaigns, and team workspaces with PayPal, bKash, or Bank Transfer.
@@ -123,7 +98,6 @@
                 </div>
             @endforeach
         </div>
-    </main>
 
     <script>
         (function () {
@@ -161,5 +135,4 @@
             });
         })();
     </script>
-</body>
-</html>
+</x-layouts.public>
