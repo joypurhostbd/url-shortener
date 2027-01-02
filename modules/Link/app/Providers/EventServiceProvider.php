@@ -22,4 +22,10 @@ class EventServiceProvider extends ServiceProvider
     ];
 
     protected static $shouldDiscoverEvents = false;
+
+    /**
+     * Prevent Laravel's base EventServiceProvider from registering duplicate
+     * SendEmailVerificationNotification listeners on every module boot.
+     */
+    protected function configureEmailVerification(): void {}
 }

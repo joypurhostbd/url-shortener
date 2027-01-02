@@ -20,6 +20,9 @@ final class DeliverWebhookJob implements ShouldQueue
 
     public int $tries = 3;
 
+    /** @var list<int> */
+    public array $backoff = [10, 60, 300];
+
     /**
      * @param  array<string, mixed>  $payload
      */
@@ -62,6 +65,8 @@ final class DeliverWebhookJob implements ShouldQueue
         $status = null;
         $body = null;
         $succeeded = false;
+        $shouldRetry = false;
+        $transportException = null;
 
         try {
             $response = Http::withHeaders([
@@ -69,15 +74,23 @@ final class DeliverWebhookJob implements ShouldQueue
                 'X-JoypurHost-Event' => $this->eventName,
                 'X-JoypurHost-Signature' => 'sha256='.$signature,
             ])
+                ->withoutRedirecting()
                 ->timeout($timeout)
                 ->withBody($jsonBody, 'application/json')
                 ->post($endpoint->url);
 
             $status = $response->status();
-            $body = substr($response->body(), 0, 1000);
             $succeeded = $response->successful();
+            $shouldRetry = $status >= 500 || $status === 429;
+            $body = $succeeded
+                ? "HTTP {$status} OK"
+                : ($response->redirect()
+                    ? "HTTP {$status} Redirect rejected for SSRF safety"
+                    : "HTTP {$status} delivery failed");
         } catch (\Throwable $e) {
-            $body = substr($e->getMessage(), 0, 1000);
+            $body = 'Transport error: '.class_basename($e);
+            $shouldRetry = true;
+            $transportException = $e;
         }
 
         $durationMs = (int) round((microtime(true) - $started) * 1000);
@@ -97,5 +110,14 @@ final class DeliverWebhookJob implements ShouldQueue
             'last_triggered_at' => now(),
             'failure_count' => $succeeded ? 0 : ($endpoint->failure_count + 1),
         ]);
+
+        if ($shouldRetry && $this->attempts() < $this->tries) {
+            if ($transportException !== null) {
+                throw $transportException;
+            }
+
+            $delay = $this->backoff[$this->attempts() - 1] ?? 60;
+            $this->release($delay);
+        }
     }
 }

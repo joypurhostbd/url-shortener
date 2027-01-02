@@ -4,17 +4,23 @@ declare(strict_types=1);
 
 namespace Modules\Integration\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
+use Modules\Core\Contracts\FeatureManager;
+use Modules\Core\Enums\Feature;
 use Modules\Integration\Actions\RegisterWebhookAction;
 use Modules\Integration\Enums\WebhookEventType;
 use Modules\Integration\Models\SlackInstallation;
 use Modules\Integration\Models\WebhookEndpoint;
+use Modules\Team\Contracts\WorkspaceContext;
 
 class IntegrationManager extends Component
 {
+    use ResolvesAuthenticatedUser;
+
     public string $name = '';
 
     public string $url = '';
@@ -58,19 +64,35 @@ class IntegrationManager extends Component
         $this->flashMessage = 'Webhook removed.';
     }
 
-    public function connectSlack(): void
+    public function connectSlack(FeatureManager $features, WorkspaceContext $workspaces): void
     {
         $user = $this->authenticatedUser();
+
+        if (! $features->enabled(Feature::Integrations)) {
+            throw ValidationException::withMessages([
+                'slack_team_id' => 'Integrations are currently disabled by the administrator.',
+            ]);
+        }
 
         $this->validate([
             'slack_team_id' => ['required', 'string', 'max:64', 'regex:/^[A-Z0-9]+$/i'],
             'slack_team_name' => ['required', 'string', 'max:150'],
         ]);
 
+        $teamId = strtoupper(trim($this->slack_team_id));
+        $workspace = $workspaces->currentFor($user);
+
+        $existing = SlackInstallation::query()->where('slack_team_id', $teamId)->first();
+        if ($existing instanceof SlackInstallation && $existing->user_id !== $user->id) {
+            throw ValidationException::withMessages([
+                'slack_team_id' => 'This Slack workspace is already linked to another account.',
+            ]);
+        }
+
         SlackInstallation::query()->updateOrCreate(
-            ['slack_team_id' => strtoupper(trim($this->slack_team_id))],
+            ['slack_team_id' => $teamId, 'user_id' => $user->id],
             [
-                'user_id' => $user->id,
+                'workspace_id' => $workspace->id,
                 'team_name' => trim($this->slack_team_name),
                 'is_active' => true,
             ],
@@ -97,15 +119,5 @@ class IntegrationManager extends Component
             'slackCommandUrl' => route('integration.slack.command'),
             'zapierSubscribeUrl' => rtrim((string) config('app.url'), '/').'/api/v1/hooks/subscribe',
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

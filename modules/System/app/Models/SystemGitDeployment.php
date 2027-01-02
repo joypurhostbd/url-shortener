@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 use Modules\System\Enums\DeploymentStatus;
 use Modules\System\Enums\DeploymentTrigger;
 use Modules\System\Enums\GitDeployStrategy;
@@ -39,6 +39,8 @@ use Modules\System\Enums\GitDeployStrategy;
  */
 class SystemGitDeployment extends Model
 {
+    use HasPublicId;
+
     protected $table = 'system_git_deployments';
 
     protected $fillable = [
@@ -72,15 +74,6 @@ class SystemGitDeployment extends Model
             'started_at' => 'datetime',
             'completed_at' => 'datetime',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(static function (self $deployment): void {
-            if (empty($deployment->public_id)) {
-                $deployment->public_id = (string) Str::ulid();
-            }
-        });
     }
 
     /**

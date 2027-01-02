@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 use Modules\Team\Enums\WorkspaceRole;
 
 /**
@@ -29,6 +29,8 @@ use Modules\Team\Enums\WorkspaceRole;
 #[Fillable(['workspace_id', 'email', 'role', 'token_hash', 'invited_by_user_id', 'expires_at', 'accepted_at'])]
 class WorkspaceInvitation extends Model
 {
+    use HasPublicId;
+
     /**
      * @return array<string, string>
      */
@@ -41,15 +43,6 @@ class WorkspaceInvitation extends Model
             'expires_at' => 'datetime',
             'accepted_at' => 'datetime',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (self $invitation): void {
-            if (empty($invitation->public_id)) {
-                $invitation->public_id = (string) Str::ulid();
-            }
-        });
     }
 
     /**

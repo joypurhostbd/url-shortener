@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 use Modules\Splash\Data\SplashPageData;
 use Modules\Splash\Enums\OverlayType;
 use Modules\Splash\Enums\SplashKind;
@@ -52,6 +52,7 @@ use Modules\Splash\Enums\SplashKind;
 ])]
 class SplashPage extends Model
 {
+    use HasPublicId;
     use SoftDeletes;
 
     /**
@@ -77,15 +78,6 @@ class SplashPage extends Model
             'config' => 'array',
             'is_active' => 'boolean',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (self $splash): void {
-            if (empty($splash->public_id)) {
-                $splash->public_id = (string) Str::ulid();
-            }
-        });
     }
 
     public function toData(): SplashPageData

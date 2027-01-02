@@ -9,6 +9,7 @@ return [
     'cache_ttl_seconds' => (int) env('MODERATION_CACHE_TTL', 3600),
 
     'allow_private_hosts' => (bool) env('MODERATION_ALLOW_PRIVATE_HOSTS', false),
+    'resolve_dns' => env('MODERATION_RESOLVE_DNS'),
 
     'captcha' => [
         'timeout_seconds' => (int) env('MODERATION_CAPTCHA_TIMEOUT', 5),

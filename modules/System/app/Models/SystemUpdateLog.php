@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 use Modules\System\Enums\UpdateStatus;
 
 /**
@@ -43,19 +43,12 @@ use Modules\System\Enums\UpdateStatus;
 ])]
 class SystemUpdateLog extends Model
 {
+    use HasPublicId;
+
     /** @var array<string, mixed> */
     protected $attributes = [
         'status' => 'checking',
     ];
-
-    protected static function booted(): void
-    {
-        static::creating(static function (self $log): void {
-            if (empty($log->public_id)) {
-                $log->public_id = (string) Str::ulid();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

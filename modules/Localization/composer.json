@@ -1,5 +1,5 @@
 {
-    "name": "joypurhost/localization-module",
+    "name": "joypurhost/localization",
     "description": "Localization module for JoypurHost URL Shortener",
     "autoload": {
         "psr-4": {

@@ -7,6 +7,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Security, Architecture, Performance & DRY Hardening Audit (5-Phase Incremental Refactor)
+- **Security & IDOR/SSRF/XSS Hardening (Phase 1):**
+  - Eliminated 11× duplicate `SendEmailVerificationNotification` registration by removing 18 empty `EventServiceProvider`s and adding `configureEmailVerification()` overrides to `Link` and `Integration`.
+  - Hardened outbound SSRF defense with IPv4/IPv6 (`A`+`AAAA`) DNS resolution in `DefaultUrlSafetyChecker` and `ProcessGitEngine`, added `->withoutRedirecting()`, response body redaction, and working retry/backoff (`[10, 60, 300]`) in `DeliverWebhookJob`.
+  - Closed 4 Critical IDOR vulnerabilities: locked & policy-authorized `Analytics\SubjectStats` via new `SubjectAuthorizer` contract; prevented Slack workspace takeover in `IntegrationManager::connectSlack()`; enforced link ownership in `AttachLinkToCampaignAction`; fixed `null !== null` ownership bypass in `GenerateClickInsightsAction`.
+  - Enforced Sanctum token abilities (`links:read`, `links:write`, `hooks:write`) in `EnsureApiAccess`, removed internal `id` leak in `ApiAccountController`, validated splash/pixel ownership & transactional quota in `CreateShortLinkAction`, hardened `PaymentCallbackController` & `ProcessWebhookAction` against duplicate/corrupted callbacks, and replaced regex `SafeHtmlSanitizer` with a strict `DOMDocument` allowlist sanitizer.
+- **Hot-Path Performance, Concurrency & Relational Integrity (Phase 2):**
+  - Eliminated 6–7 synchronous uncached SQL queries on cache-warm redirects by passing owner/slug metadata on `LinkClicked` and queuing `DispatchLinkClickedWebhooks`.
+  - Fixed 2× N+1 query bomb in `CachedEloquentLinkRepository` via batch `link_pixels` hydration and eager-loaded `targetingRules`; replaced non-atomic `analytics_daily_stats` updates with atomic `insertOrIgnore` + SQL increments; streamed analytics CSV via `->cursor()` generator; moved `Schema::hasTable()` inside cache-miss closures; added `Cache::lock` to `InvoiceNumberGenerator`.
+  - Added `2027_01_02_000001_harden_relational_integrity_and_indexes.php` adding 11 composite/lookup indexes, 12 missing foreign keys (MariaDB/MySQL), and switching Billing `user_id`/`invoice_id` FKs to `restrictOnDelete()`.
+- **Modular Monolith Boundaries & Arch Gate (Phase 3):**
+  - Eliminated all 16 cross-module concrete imports via new `Modules\Link\Contracts\LinkManager` & `Modules\Analytics\Contracts\CsvExporter` contracts, `'api.access'` middleware alias, `DatabaseSeeder::baseSeeders()`, and provider-registered web middleware.
+  - Locked all 6 wildcard `*` dependencies in `composer.json`, removed 6 leftover scaffolded `/api/v1/*` routes, added `declare(strict_types=1);` to 11 `RouteServiceProvider`s, and expanded `tests/Arch/ArchitectureTest.php` to block cross-module internals across all 20 modules.
+- **DRY Primitives & SOLID Hardening (Phases 4–5):**
+  - Extracted `Modules\Core\Concerns\HasPublicId` (15 models), `ResolvesAuthenticatedUser` (13 Livewire components), `Modules\System\Services\FilesystemCleaner` (3 duplicate recursive deletes), and `MoneyData::fromMajorDecimalString()` (decoupling `BkashGateway` from `PayPalGateway`).
+  - Added public route rate limiting (`throttle:*`) on QR download/scan, redirects, BioPages, Campaigns, and OpenAPI spec; locked `BioPageEditor::$publicId`; combined 3 `LinkManager` stats queries into 1; wired `WorkspaceContext` into `AiCopilotWorkspace`.
+
 ### Added — Zero-Terminal 2-Stage Web Installer & CI Restoration
 - Added **Stage 1 pre-vendor pure-PHP bootstrapper** (`bootstrap/web_installer.php`, gated from `public/index.php` only when `storage/app/installed.lock` is absent and `vendor/` or valid 32-byte `APP_KEY` is missing): runs PHP 8.6 checks, browser-triggered `composer install --no-dev` (`flock()` mutex, non-blocking `stream_select()` pipes, SHA-384-verified `composer.phar` fallback), live PDO DB test (DSN validation + `ATTR_LOCAL_INFILE => false`), real Redis `AUTH`/`PING` probe (auto-falling back to `file` + `database` queue), HMAC-bound `SameSite=Strict` CSRF + `Cache-Control: no-store`, and `0600` atomic `.env` + `APP_KEY` generation.
 - Enhanced **Stage 2 (`modules/System`)**: added `RedirectToInstallerIfUninstalled` middleware (`/` → `/install` on fresh instances), made `ApplyActiveLocale` empty-DB safe, replaced `Cache::lock` with pre-migration `flock()`, wrapped Super Admin creation in `DB::transaction()`, wrote `installed.lock` immediately after commit before running `storage:link` + `filament:assets` + `optimize:clear`, and removed `/public/build` from `.gitignore` so servers without Node.js render full UI immediately.

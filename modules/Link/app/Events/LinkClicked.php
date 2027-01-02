@@ -19,5 +19,8 @@ final class LinkClicked
         public readonly ?string $userAgent,
         public readonly ?string $referer,
         public readonly string $clickedAtIso,
+        public readonly ?int $ownerUserId = null,
+        public readonly ?int $workspaceId = null,
+        public readonly ?string $slug = null,
     ) {}
 }

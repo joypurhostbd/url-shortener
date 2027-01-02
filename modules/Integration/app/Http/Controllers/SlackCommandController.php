@@ -12,7 +12,7 @@ use Modules\Core\Contracts\SettingsRepository;
 use Modules\Core\Enums\Feature;
 use Modules\Domain\Contracts\DomainResolver;
 use Modules\Integration\Models\SlackInstallation;
-use Modules\Link\Actions\CreateShortLinkAction;
+use Modules\Link\Contracts\LinkManager;
 use Modules\Link\Data\CreateLinkData;
 
 final class SlackCommandController extends Controller
@@ -21,7 +21,7 @@ final class SlackCommandController extends Controller
         Request $request,
         FeatureManager $features,
         SettingsRepository $settings,
-        CreateShortLinkAction $creator,
+        LinkManager $linkManager,
         DomainResolver $domains,
     ): JsonResponse {
         if (! $features->enabled(Feature::Integrations)) {
@@ -85,7 +85,7 @@ final class SlackCommandController extends Controller
         $alias = isset($parts[1]) && $parts[1] !== '' ? (string) $parts[1] : null;
 
         try {
-            $link = $creator->execute(new CreateLinkData(
+            $link = $linkManager->create(new CreateLinkData(
                 originalUrl: $url,
                 userId: $installation->user_id,
                 domainId: $installation->default_domain_id,

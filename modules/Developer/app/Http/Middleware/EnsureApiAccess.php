@@ -20,7 +20,7 @@ final class EnsureApiAccess
         private readonly EntitlementChecker $entitlements,
     ) {}
 
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, ?string $ability = null): Response
     {
         if (! $this->features->enabled(Feature::Api)) {
             return response()->json([
@@ -32,6 +32,12 @@ final class EnsureApiAccess
         if ($user instanceof User && ! $this->entitlements->hasFeature($user->id, null, PlanFeature::ApiAccess)) {
             return response()->json([
                 'message' => 'REST API access is not included in your current plan. Please upgrade to continue.',
+            ], 403);
+        }
+
+        if ($ability !== null && $user instanceof User && ! $user->tokenCan($ability)) {
+            return response()->json([
+                'message' => "This API token lacks the required [{$ability}] ability.",
             ], 403);
         }
 

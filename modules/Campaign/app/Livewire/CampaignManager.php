@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Campaign\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
@@ -13,11 +12,14 @@ use Modules\Campaign\Actions\CreateCampaignAction;
 use Modules\Campaign\Enums\RotatorMode;
 use Modules\Campaign\Models\Campaign;
 use Modules\Campaign\Models\CampaignLink;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 use Modules\Link\Contracts\LinkRepository;
 use Modules\Team\Contracts\WorkspaceContext;
 
 class CampaignManager extends Component
 {
+    use ResolvesAuthenticatedUser;
+
     public string $name = '';
 
     public string $slug = '';
@@ -119,16 +121,5 @@ class CampaignManager extends Component
             'campaigns' => $campaigns,
             'availableLinks' => $availableLinks,
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

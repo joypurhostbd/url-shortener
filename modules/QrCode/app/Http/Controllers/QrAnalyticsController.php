@@ -8,8 +8,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
+use Modules\Analytics\Contracts\CsvExporter;
 use Modules\Analytics\Enums\AnalyticsSubjectType;
-use Modules\Analytics\Support\CsvExportResponder;
 use Modules\QrCode\Models\QrCode;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -27,7 +27,7 @@ final class QrAnalyticsController extends Controller
         ]);
     }
 
-    public function export(Request $request, string $publicId, CsvExportResponder $exporter): StreamedResponse
+    public function export(Request $request, string $publicId, CsvExporter $exporter): StreamedResponse
     {
         $qrCode = QrCode::query()->where('public_id', $publicId)->firstOrFail();
 

@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 use Modules\Link\Contracts\LinkRepository;
 use Modules\Link\Data\LinkData;
 use Modules\Link\Data\TargetingRuleData;
@@ -69,7 +69,7 @@ use Modules\Link\Enums\RedirectType;
 #[Hidden(['password_hash', 'anonymous_token'])]
 class Link extends Model
 {
-    use SoftDeletes;
+    use HasPublicId, SoftDeletes;
 
     /**
      * @var array<string, mixed>
@@ -102,12 +102,6 @@ class Link extends Model
 
     protected static function booted(): void
     {
-        static::creating(function (self $link): void {
-            if (empty($link->public_id)) {
-                $link->public_id = (string) Str::ulid();
-            }
-        });
-
         static::saved(function (self $link): void {
             /** @var LinkRepository $repository */
             $repository = app(LinkRepository::class);
@@ -158,7 +152,10 @@ class Link extends Model
         );
     }
 
-    public function toData(): LinkData
+    /**
+     * @param  list<int>|null  $preloadedPixelIds
+     */
+    public function toData(?array $preloadedPixelIds = null): LinkData
     {
         $collection = $this->relationLoaded('targetingRules')
             ? $this->targetingRules
@@ -191,7 +188,7 @@ class Link extends Model
             customParams: $params,
             splashPageId: $this->splash_page_id,
             autoMediaSplash: $this->auto_media_splash,
-            pixelIds: $this->attachedPixelIds(),
+            pixelIds: $preloadedPixelIds ?? $this->attachedPixelIds(),
             targetingRules: $rules,
         );
     }

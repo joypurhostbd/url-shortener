@@ -4,12 +4,12 @@ declare(strict_types=1);
 
 namespace Modules\Link\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Component;
 use Livewire\WithPagination;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 use Modules\Domain\Contracts\DomainResolver;
 use Modules\Domain\Data\DomainData;
 use Modules\Link\Actions\CreateShortLinkAction;
@@ -28,6 +28,7 @@ use Modules\Team\Contracts\WorkspaceContext;
 
 class LinkManager extends Component
 {
+    use ResolvesAuthenticatedUser;
     use WithPagination;
 
     public string $original_url = '';
@@ -379,9 +380,17 @@ class LinkManager extends Component
             ->latest('id')
             ->paginate(12);
 
-        $totalLinks = Link::query()->where($scopeQuery)->count();
-        $totalClicks = (int) Link::query()->where($scopeQuery)->sum('clicks_count');
-        $activeLinks = Link::query()->where($scopeQuery)->where('status', LinkStatus::Active->value)->count();
+        $stats = Link::query()
+            ->where($scopeQuery)
+            ->selectRaw(
+                'COUNT(*) as total_links, COALESCE(SUM(clicks_count), 0) as total_clicks, COALESCE(SUM(CASE WHEN status = ? THEN 1 ELSE 0 END), 0) as active_links',
+                [LinkStatus::Active->value],
+            )
+            ->first();
+
+        $totalLinks = $stats !== null ? (int) $stats->getAttribute('total_links') : 0;
+        $totalClicks = $stats !== null ? (int) $stats->getAttribute('total_clicks') : 0;
+        $activeLinks = $stats !== null ? (int) $stats->getAttribute('active_links') : 0;
 
         return view('link::livewire.link-manager', [
             'links' => $links,
@@ -395,16 +404,5 @@ class LinkManager extends Component
             'totalClicks' => $totalClicks,
             'activeLinks' => $activeLinks,
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

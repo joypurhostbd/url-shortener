@@ -7,6 +7,7 @@ namespace Modules\Team\Livewire;
 use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 use Modules\Team\Actions\CreateWorkspaceAction;
 use Modules\Team\Actions\InviteMemberAction;
 use Modules\Team\Actions\RemoveMemberAction;
@@ -18,6 +19,8 @@ use Modules\Team\Models\WorkspaceMember;
 
 class TeamManager extends Component
 {
+    use ResolvesAuthenticatedUser;
+
     public string $new_workspace_name = '';
 
     public string $invite_email = '';
@@ -110,16 +113,5 @@ class TeamManager extends Component
             'usersById' => $usersById,
             'pendingInvites' => $pendingInvites,
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

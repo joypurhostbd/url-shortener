@@ -29,4 +29,5 @@ Route::post('/l/{publicId}/unlock', [UnlockLinkController::class, 'store'])
 // Catch-all short link redirect route (registered last via Module RouteServiceProvider::booted)
 Route::get('/{slug}', RedirectController::class)
     ->where('slug', '[A-Za-z0-9][A-Za-z0-9_-]{0,127}')
+    ->middleware('throttle:180,1')
     ->name('link.redirect');

@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Pixel\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 use Modules\Pixel\Actions\CreatePixelAction;
 use Modules\Pixel\Actions\DeletePixelAction;
 use Modules\Pixel\Enums\PixelProvider;
@@ -15,6 +15,8 @@ use Modules\Team\Contracts\WorkspaceContext;
 
 class PixelManager extends Component
 {
+    use ResolvesAuthenticatedUser;
+
     public string $name = '';
 
     public string $provider = 'meta';
@@ -69,16 +71,5 @@ class PixelManager extends Component
             'pixels' => $pixels,
             'providers' => PixelProvider::cases(),
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

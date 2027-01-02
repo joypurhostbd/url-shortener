@@ -29,15 +29,15 @@ final class CachedThemeResolver implements ThemeResolver
 
     public function activeTheme(): ThemeData
     {
-        if (! Schema::hasTable('themes')) {
-            return $this->fallbackTheme();
-        }
-
         /** @var array<string, mixed>|null $cached */
         $cached = $this->cache->remember(
             $this->cachePrefix.'active_theme',
             $this->ttlSeconds,
             function (): ?array {
+                if (! Schema::hasTable('themes')) {
+                    return null;
+                }
+
                 $theme = Theme::query()->where('is_active', true)->first();
                 if (! $theme instanceof Theme) {
                     return null;
@@ -125,7 +125,7 @@ final class CachedThemeResolver implements ThemeResolver
 
     public function resolveAdSlot(string $placement, ?User $viewer = null): ?AdSlotData
     {
-        if (! $this->features->enabled(Feature::Advertisements) || ! Schema::hasTable('ad_slots')) {
+        if (! $this->features->enabled(Feature::Advertisements)) {
             return null;
         }
 
@@ -134,6 +134,10 @@ final class CachedThemeResolver implements ThemeResolver
             $this->cachePrefix.'ad_slot:'.$placement,
             $this->ttlSeconds,
             static function () use ($placement): array|false {
+                if (! Schema::hasTable('ad_slots')) {
+                    return false;
+                }
+
                 $slot = AdSlot::query()
                     ->where('placement', $placement)
                     ->where('is_active', true)

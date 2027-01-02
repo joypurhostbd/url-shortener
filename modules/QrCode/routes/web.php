@@ -20,8 +20,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 Route::get('/qr-codes/{publicId}/download/{format}', QrDownloadController::class)
     ->where('publicId', '[0-9A-HJKMNP-TV-Z]{26}')
     ->whereIn('format', ['svg', 'png'])
+    ->middleware('throttle:60,1')
     ->name('qr.download');
 
 Route::get('/q/{publicId}', QrScanController::class)
     ->where('publicId', '[0-9A-HJKMNP-TV-Z]{26}')
+    ->middleware('throttle:120,1')
     ->name('qr.scan');

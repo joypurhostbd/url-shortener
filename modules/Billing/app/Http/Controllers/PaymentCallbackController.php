@@ -35,13 +35,22 @@ final class PaymentCallbackController extends Controller
             ->where('gateway', $driver->value)
             ->firstOrFail();
 
+        if ($transaction->status === PaymentStatus::Succeeded) {
+            return redirect()
+                ->route('billing.index')
+                ->with('billing_success', 'Payment completed and your subscription is now active!');
+        }
+
         $verification = $gateways->driver($driver)->captureOrVerify($transaction, $request->query());
 
         if (! $verification->succeeded) {
-            $transaction->update([
-                'status' => PaymentStatus::Failed,
-                'rejected_reason' => $verification->failureReason,
-            ]);
+            PaymentTransaction::query()
+                ->whereKey($transaction->id)
+                ->where('status', '!=', PaymentStatus::Succeeded->value)
+                ->update([
+                    'status' => PaymentStatus::Failed->value,
+                    'rejected_reason' => $verification->failureReason,
+                ]);
 
             return redirect()
                 ->route('billing.index')

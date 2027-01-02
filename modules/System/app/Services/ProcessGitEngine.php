@@ -65,13 +65,29 @@ final class ProcessGitEngine implements GitEngine
             throw new InvalidArgumentException("Repository host [{$host}] is not permitted by SYSTEM_GIT_ALLOWED_HOSTS.");
         }
 
-        // Independently reject DNS records resolving to private/reserved IPs (non-testing or resolvable hosts)
-        $resolvedIps = @gethostbynamel($host);
-        if (is_array($resolvedIps)) {
-            foreach ($resolvedIps as $ip) {
-                if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
-                    throw new InvalidArgumentException("Repository host [{$host}] resolves to a private or reserved IP address.");
+        // Independently reject IPv4 (A) and IPv6 (AAAA) DNS records resolving to private/reserved IPs
+        $resolvedIps = [];
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+        if (is_array($records)) {
+            foreach ($records as $record) {
+                if (isset($record['ip']) && is_string($record['ip'])) {
+                    $resolvedIps[] = $record['ip'];
                 }
+                if (isset($record['ipv6']) && is_string($record['ipv6'])) {
+                    $resolvedIps[] = $record['ipv6'];
+                }
+            }
+        }
+        if ($resolvedIps === []) {
+            $ipv4 = @gethostbynamel($host);
+            if (is_array($ipv4)) {
+                $resolvedIps = $ipv4;
+            }
+        }
+
+        foreach (array_unique($resolvedIps) as $ip) {
+            if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE) === false) {
+                throw new InvalidArgumentException("Repository host [{$host}] resolves to a private or reserved IP address.");
             }
         }
     }

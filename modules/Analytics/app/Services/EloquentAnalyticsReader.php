@@ -73,13 +73,13 @@ final class EloquentAnalyticsReader implements AnalyticsReader
     {
         $startDate = now()->subDays(max(1, min(365, $days)) - 1)->startOfDay();
 
-        $rows = AnalyticsHit::query()
+        $cursor = AnalyticsHit::query()
             ->where('subject_type', $subjectType->value)
             ->where('subject_id', $subjectId)
             ->where('clicked_at', '>=', $startDate)
             ->orderByDesc('clicked_at')
             ->limit($limit)
-            ->get([
+            ->select([
                 'clicked_at',
                 'is_bot',
                 'country_code',
@@ -89,12 +89,11 @@ final class EloquentAnalyticsReader implements AnalyticsReader
                 'os_name',
                 'browser_name',
                 'referer_host',
-            ]);
+            ])
+            ->cursor();
 
-        $export = [];
-
-        foreach ($rows as $row) {
-            $export[] = [
+        foreach ($cursor as $row) {
+            yield [
                 'timestamp' => $row->clicked_at->toIso8601String(),
                 'is_bot' => $row->is_bot ? 'yes' : 'no',
                 'country' => $row->country_code ?? 'Unknown',
@@ -106,8 +105,6 @@ final class EloquentAnalyticsReader implements AnalyticsReader
                 'referrer' => $row->referer_host ?? 'Direct',
             ];
         }
-
-        return $export;
     }
 
     /**

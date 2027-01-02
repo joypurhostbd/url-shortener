@@ -110,7 +110,7 @@ final class AtomicSymlinkStrategy implements GitDeploymentStrategy
                     if (is_link($targetStorage)) {
                         @unlink($targetStorage);
                     } elseif (is_dir($targetStorage)) {
-                        $this->deleteDirectory($targetStorage);
+                        FilesystemCleaner::deleteDirectory($targetStorage);
                     }
                     $this->createLink($sharedStorage, $targetStorage, true);
                     $linked[] = 'storage/';
@@ -162,7 +162,7 @@ final class AtomicSymlinkStrategy implements GitDeploymentStrategy
             });
         } catch (\Throwable $e) {
             if (! $activated && is_dir($releasePath)) {
-                $this->deleteDirectory($releasePath);
+                FilesystemCleaner::deleteDirectory($releasePath);
             }
 
             throw $e;
@@ -340,37 +340,10 @@ final class AtomicSymlinkStrategy implements GitDeploymentStrategy
                 continue;
             }
 
-            $this->deleteDirectory($oldDir);
+            FilesystemCleaner::deleteDirectory($oldDir);
             $pruned++;
         }
 
         return $pruned;
-    }
-
-    private function deleteDirectory(string $dir): void
-    {
-        if (! is_dir($dir) || is_link($dir)) {
-            return;
-        }
-
-        $items = scandir($dir);
-        if (! is_array($items)) {
-            return;
-        }
-
-        foreach ($items as $item) {
-            if ($item === '.' || $item === '..') {
-                continue;
-            }
-            $path = $dir.DIRECTORY_SEPARATOR.$item;
-            if (is_dir($path) && ! is_link($path)) {
-                $this->deleteDirectory($path);
-            } else {
-                @chmod($path, 0666);
-                @unlink($path);
-            }
-        }
-        @chmod($dir, 0777);
-        @rmdir($dir);
     }
 }

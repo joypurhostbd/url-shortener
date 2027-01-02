@@ -27,7 +27,6 @@ class ModerationServiceProvider extends ModuleServiceProvider
      * @var list<class-string>
      */
     protected array $providers = [
-        EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
 
@@ -41,12 +40,18 @@ class ModerationServiceProvider extends ModuleServiceProvider
                 /** @var CacheFactory $cacheFactory */
                 $cacheFactory = $app->make(CacheFactory::class);
 
+                $resolveDnsConfig = config('moderation.resolve_dns');
+                $resolveDns = $resolveDnsConfig !== null
+                    ? (bool) $resolveDnsConfig
+                    : ! $app->environment('testing');
+
                 return new DefaultUrlSafetyChecker(
                     cache: $cacheFactory->store(),
                     domains: $app->make(DomainResolver::class),
                     cacheKey: (string) config('moderation.cache_key', 'moderation:blacklist_rules:active'),
                     cacheTtlSeconds: (int) config('moderation.cache_ttl_seconds', 3600),
                     allowPrivateHosts: (bool) config('moderation.allow_private_hosts', false),
+                    resolveDns: $resolveDns,
                 );
             },
         );

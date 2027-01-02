@@ -8,6 +8,7 @@ return [
     'default_provider' => env('AI_DEFAULT_PROVIDER', 'openai'),
     'rate_limit_per_minute' => (int) env('AI_RATE_LIMIT_PER_MINUTE', 10),
     'default_monthly_credits' => (int) env('AI_DEFAULT_MONTHLY_CREDITS', 25),
+    'admin_monthly_credits' => (int) env('AI_ADMIN_MONTHLY_CREDITS', 100000),
 
     'costs' => [
         'slug_suggestions' => (int) env('AI_COST_SLUG', 1),

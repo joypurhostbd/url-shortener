@@ -11,9 +11,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Modules\Billing\Enums\BillingCycle;
 use Modules\Billing\Enums\SubscriptionStatus;
+use Modules\Core\Concerns\HasPublicId;
 
 /**
  * @property int $id
@@ -53,21 +53,14 @@ use Modules\Billing\Enums\SubscriptionStatus;
 ])]
 class Subscription extends Model
 {
+    use HasPublicId;
+
     /** @var array<string, mixed> */
     protected $attributes = [
         'billing_cycle' => 'monthly',
         'status' => 'pending',
         'auto_renew' => false,
     ];
-
-    protected static function booted(): void
-    {
-        static::creating(static function (self $subscription): void {
-            if (empty($subscription->public_id)) {
-                $subscription->public_id = (string) Str::ulid();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

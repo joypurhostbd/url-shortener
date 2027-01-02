@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 use Modules\Pixel\Data\PixelData;
 use Modules\Pixel\Enums\PixelProvider;
 
@@ -30,6 +30,7 @@ use Modules\Pixel\Enums\PixelProvider;
 #[Fillable(['user_id', 'workspace_id', 'name', 'provider', 'pixel_id', 'is_active'])]
 class Pixel extends Model
 {
+    use HasPublicId;
     use SoftDeletes;
 
     /**
@@ -50,15 +51,6 @@ class Pixel extends Model
             'provider' => PixelProvider::class,
             'is_active' => 'boolean',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (self $pixel): void {
-            if (empty($pixel->public_id)) {
-                $pixel->public_id = (string) Str::ulid();
-            }
-        });
     }
 
     public function toData(): PixelData

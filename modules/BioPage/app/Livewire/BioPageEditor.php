@@ -4,11 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\BioPage\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Livewire\Attributes\Locked;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -19,11 +19,14 @@ use Modules\BioPage\Enums\BioBlockType;
 use Modules\BioPage\Enums\BioButtonStyle;
 use Modules\BioPage\Models\BioBlock;
 use Modules\BioPage\Models\BioPage;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 
 class BioPageEditor extends Component
 {
+    use ResolvesAuthenticatedUser;
     use WithFileUploads;
 
+    #[Locked]
     public string $publicId;
 
     public string $title = '';
@@ -256,16 +259,5 @@ class BioPageEditor extends Component
         Gate::forUser($this->authenticatedUser())->authorize('update', $page);
 
         return $page;
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 
 /**
  * @property int $id
@@ -40,6 +40,7 @@ use Illuminate\Support\Str;
 ])]
 class HelpArticle extends Model
 {
+    use HasPublicId;
     use SoftDeletes;
 
     /** @var array<string, mixed> */
@@ -50,15 +51,6 @@ class HelpArticle extends Model
         'helpful_no' => 0,
         'sort_order' => 0,
     ];
-
-    protected static function booted(): void
-    {
-        static::creating(static function (self $article): void {
-            if (empty($article->public_id)) {
-                $article->public_id = (string) Str::ulid();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

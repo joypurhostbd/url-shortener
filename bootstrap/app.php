@@ -5,8 +5,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Modules\Localization\Http\Middleware\ApplyActiveLocale;
-use Modules\System\Http\Middleware\RedirectToInstallerIfUninstalled;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -16,8 +14,6 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [
-            RedirectToInstallerIfUninstalled::class,
-            ApplyActiveLocale::class,
             EnsureRegistrationEnabled::class,
         ]);
 

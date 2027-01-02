@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace Modules\Billing\Actions;
 
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Log;
 use Modules\Billing\Enums\PaymentGatewayDriver;
 use Modules\Billing\Models\BillingWebhookEvent;
 use Modules\Billing\Models\PaymentTransaction;
@@ -34,27 +36,22 @@ final class ProcessWebhookAction
             ];
         }
 
-        // Idempotency guard via unique (gateway, event_id)
-        $alreadyExists = BillingWebhookEvent::query()
-            ->where('gateway', $driver->value)
-            ->where('event_id', $verification->eventId)
-            ->exists();
-
-        if ($alreadyExists) {
+        // Atomic idempotency guard via unique (gateway, event_id)
+        try {
+            $record = BillingWebhookEvent::query()->create([
+                'gateway' => $driver->value,
+                'event_id' => $verification->eventId,
+                'event_type' => $verification->eventType,
+                'status' => 'received',
+                'payload' => $verification->payload,
+            ]);
+        } catch (UniqueConstraintViolationException) {
             return [
                 'http_status' => 200,
                 'status' => 'duplicate',
                 'message' => 'Webhook event already processed.',
             ];
         }
-
-        $record = BillingWebhookEvent::query()->create([
-            'gateway' => $driver->value,
-            'event_id' => $verification->eventId,
-            'event_type' => $verification->eventType,
-            'status' => 'received',
-            'payload' => $verification->payload,
-        ]);
 
         if (! $verification->isPaymentCompleted || $verification->gatewayReference === null) {
             $record->update([
@@ -88,15 +85,26 @@ final class ProcessWebhookAction
             ];
         }
 
+        if ($verification->amountMinor === null || $verification->currency === null) {
+            $record->update([
+                'status' => 'failed',
+                'error_message' => 'Webhook payload missing verified payment amount or currency.',
+                'processed_at' => now(),
+            ]);
+
+            return [
+                'http_status' => 422,
+                'status' => 'failed',
+                'message' => 'Webhook payload missing verified payment amount or currency.',
+            ];
+        }
+
         try {
             DB::transaction(function () use ($transaction, $verification, $record): void {
-                $amountMinor = $verification->amountMinor ?? $transaction->amount_minor;
-                $currency = $verification->currency ?? $transaction->currency;
-
                 $this->completePayment->execute(
                     transactionId: $transaction->id,
-                    verifiedAmountMinor: $amountMinor,
-                    verifiedCurrency: $currency,
+                    verifiedAmountMinor: (int) $verification->amountMinor,
+                    verifiedCurrency: (string) $verification->currency,
                     gatewayReference: $verification->gatewayReference,
                     extraPayload: ['webhook_event_id' => $verification->eventId],
                 );
@@ -107,6 +115,13 @@ final class ProcessWebhookAction
                 ]);
             });
         } catch (\Throwable $exception) {
+            Log::warning('Billing webhook processing failed', [
+                'gateway' => $driver->value,
+                'event_id' => $verification->eventId,
+                'transaction_id' => $transaction->id,
+                'error' => $exception->getMessage(),
+            ]);
+
             $record->update([
                 'status' => 'failed',
                 'error_message' => $exception->getMessage(),
@@ -116,7 +131,7 @@ final class ProcessWebhookAction
             return [
                 'http_status' => 422,
                 'status' => 'failed',
-                'message' => $exception->getMessage(),
+                'message' => 'Webhook processing failed.',
             ];
         }
 

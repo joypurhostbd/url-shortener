@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Splash\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 use Modules\Splash\Actions\CreateSplashPageAction;
 use Modules\Splash\Actions\DeleteSplashPageAction;
 use Modules\Splash\Enums\OverlayType;
@@ -16,6 +16,8 @@ use Modules\Team\Contracts\WorkspaceContext;
 
 class SplashManager extends Component
 {
+    use ResolvesAuthenticatedUser;
+
     public string $name = '';
 
     public string $kind = 'splash';
@@ -101,16 +103,5 @@ class SplashManager extends Component
             'pages' => $pages,
             'overlayTypes' => OverlayType::cases(),
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

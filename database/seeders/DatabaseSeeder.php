@@ -15,11 +15,13 @@ use Modules\Localization\Database\Seeders\LocalizationDatabaseSeeder;
 class DatabaseSeeder extends Seeder
 {
     /**
-     * Seed the application's database.
+     * Single source of truth for ordered module seeders (used by CLI seeding and Web Installer).
+     *
+     * @return list<class-string<Seeder>>
      */
-    public function run(): void
+    public static function baseSeeders(): array
     {
-        $this->call([
+        return [
             RolesSeeder::class,
             CoreDatabaseSeeder::class,
             DomainDatabaseSeeder::class,
@@ -27,6 +29,16 @@ class DatabaseSeeder extends Seeder
             LocalizationDatabaseSeeder::class,
             AppearanceDatabaseSeeder::class,
             CmsDatabaseSeeder::class,
+        ];
+    }
+
+    /**
+     * Seed the application's database.
+     */
+    public function run(): void
+    {
+        $this->call([
+            ...self::baseSeeders(),
             SuperAdminSeeder::class,
         ]);
     }

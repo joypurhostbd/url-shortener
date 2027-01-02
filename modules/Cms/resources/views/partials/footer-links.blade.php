@@ -1,11 +1,15 @@
 @php
-    $footerPages = \Illuminate\Support\Facades\Schema::hasTable('cms_pages')
-        ? \Modules\Cms\Models\CustomPage::query()
+    $footerPages = \Illuminate\Support\Facades\Cache::remember('cms:footer_pages', 300, static function () {
+        if (! \Illuminate\Support\Facades\Schema::hasTable('cms_pages')) {
+            return collect();
+        }
+
+        return \Modules\Cms\Models\CustomPage::query()
             ->where('is_published', true)
             ->where('show_in_footer', true)
             ->orderBy('sort_order')
-            ->get(['slug', 'title'])
-        : collect();
+            ->get(['slug', 'title']);
+    });
 @endphp
 
 @if ($footerPages->isNotEmpty())

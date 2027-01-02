@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\System\Providers;
 
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
 use Modules\System\Console\Commands\GitDeployCommand;
 use Modules\System\Console\Commands\GitRollbackCommand;
@@ -15,6 +16,7 @@ use Modules\System\Contracts\EnvironmentWriter;
 use Modules\System\Contracts\GitEngine;
 use Modules\System\Contracts\ProcessRunner;
 use Modules\System\Contracts\ReleaseVerifier;
+use Modules\System\Http\Middleware\RedirectToInstallerIfUninstalled;
 use Modules\System\Services\Ed25519ReleaseVerifier;
 use Modules\System\Services\ProcessGitEngine;
 use Modules\System\Services\SafeEnvWriter;
@@ -27,8 +29,10 @@ class SystemServiceProvider extends ServiceProvider
 
     protected string $nameLower = 'system';
 
-    public function boot(): void
+    public function boot(Router $router): void
     {
+        $router->pushMiddlewareToGroup('web', RedirectToInstallerIfUninstalled::class);
+
         $configPath = module_path($this->name, 'config/config.php');
         if (is_file($configPath)) {
             $this->mergeConfigFrom($configPath, $this->nameLower);
@@ -54,7 +58,6 @@ class SystemServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
 
         $this->app->singleton(EnvironmentWriter::class, SafeEnvWriter::class);

@@ -22,6 +22,8 @@ use Modules\Link\Models\Link;
 use Modules\Link\Models\LinkTargetingRule;
 use Modules\Moderation\Contracts\CaptchaVerifier;
 use Modules\Moderation\Contracts\UrlSafetyChecker;
+use Modules\Pixel\Contracts\PixelResolver;
+use Modules\Splash\Contracts\SplashResolver;
 
 final class CreateShortLinkAction
 {
@@ -33,16 +35,13 @@ final class CreateShortLinkAction
         private readonly SlugGenerator $slugGenerator,
         private readonly LinkRepository $links,
         private readonly EntitlementChecker $entitlements,
+        private readonly SplashResolver $splashes,
+        private readonly PixelResolver $pixels,
     ) {}
 
     public function execute(CreateLinkData $data): LinkData
     {
         $isGuest = $data->userId === null;
-
-        if (! $isGuest) {
-            $currentCount = Link::query()->where('user_id', $data->userId)->count();
-            $this->entitlements->assertWithinQuota($data->userId, $data->workspaceId, PlanQuota::Links, $currentCount);
-        }
 
         if ($isGuest) {
             if ($this->features->enabled(Feature::PrivateMode) || ! $this->features->enabled(Feature::AnonymousShortening)) {
@@ -93,13 +92,49 @@ final class CreateShortLinkAction
             ]);
         }
 
-        $slug = $this->resolveSlug($domain->id, $data->customSlug);
+        if (! $isGuest && $data->splashPageId !== null) {
+            $allowedSplashIds = array_map(
+                static fn ($splash): int => $splash->id,
+                $this->splashes->availableForUser($data->userId, $data->workspaceId),
+            );
+
+            if (! in_array($data->splashPageId, $allowedSplashIds, true)) {
+                throw ValidationException::withMessages([
+                    'splash_page_id' => 'The selected splash page is not accessible.',
+                ]);
+            }
+        }
+
+        $validatedPixelIds = [];
+        if (! $isGuest && $data->pixelIds !== []) {
+            $allowedPixelIds = array_map(
+                static fn ($pixel): int => $pixel->id,
+                $this->pixels->availableForUser($data->userId, $data->workspaceId),
+            );
+
+            foreach (array_values(array_unique($data->pixelIds)) as $pixelId) {
+                if (! in_array($pixelId, $allowedPixelIds, true)) {
+                    throw ValidationException::withMessages([
+                        'pixel_ids' => 'One or more selected tracking pixels are not accessible.',
+                    ]);
+                }
+                $validatedPixelIds[] = $pixelId;
+            }
+        }
 
         $passwordHash = $data->password !== null && $data->password !== ''
             ? Hash::make($data->password)
             : null;
 
-        $link = DB::transaction(static function () use ($data, $domain, $isGuest, $slug, $url, $passwordHash): Link {
+        /** @var Link $link */
+        $link = DB::transaction(function () use ($data, $domain, $isGuest, $url, $passwordHash, $validatedPixelIds): Link {
+            if (! $isGuest) {
+                $currentCount = Link::query()->where('user_id', $data->userId)->count();
+                $this->entitlements->assertWithinQuota($data->userId, $data->workspaceId, PlanQuota::Links, $currentCount);
+            }
+
+            $slug = $this->resolveSlug($domain->id, $data->customSlug);
+
             $created = Link::query()->create([
                 'domain_id' => $domain->id,
                 'user_id' => $data->userId,
@@ -130,13 +165,13 @@ final class CreateShortLinkAction
                 ]);
             }
 
-            if (! $isGuest && $data->pixelIds !== []) {
+            if ($validatedPixelIds !== []) {
                 $rows = array_map(
                     static fn (int $pixelId): array => [
                         'link_id' => $created->id,
                         'pixel_id' => $pixelId,
                     ],
-                    array_values(array_unique($data->pixelIds)),
+                    $validatedPixelIds,
                 );
 
                 DB::table('link_pixels')->insert($rows);
@@ -145,7 +180,7 @@ final class CreateShortLinkAction
             return $created;
         });
 
-        $this->links->invalidateCache($domain->id, $slug);
+        $this->links->invalidateCache($domain->id, $link->slug);
 
         $linkData = $link->load('targetingRules')->toData();
 

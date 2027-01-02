@@ -41,7 +41,7 @@ final class AiCreditMeter
     public function monthlyLimitFor(User $user, ?int $workspaceId = null): int
     {
         if ($user->hasAnyRole(RoleName::adminPanelRoles())) {
-            return 100000;
+            return max(1, (int) config('ai-copilot.admin_monthly_credits', 100000));
         }
 
         $planLimit = $this->entitlements->quotaLimit($user->id, $workspaceId, PlanQuota::MonthlyAiCredits);

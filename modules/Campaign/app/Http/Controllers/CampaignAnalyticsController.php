@@ -8,8 +8,8 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Controller;
 use Illuminate\Support\Facades\Gate;
+use Modules\Analytics\Contracts\CsvExporter;
 use Modules\Analytics\Enums\AnalyticsSubjectType;
-use Modules\Analytics\Support\CsvExportResponder;
 use Modules\Campaign\Models\Campaign;
 use Modules\Link\Contracts\LinkRepository;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -34,7 +34,7 @@ final class CampaignAnalyticsController extends Controller
         ]);
     }
 
-    public function export(Request $request, string $publicId, CsvExportResponder $exporter): StreamedResponse
+    public function export(Request $request, string $publicId, CsvExporter $exporter): StreamedResponse
     {
         $campaign = Campaign::query()->where('public_id', $publicId)->firstOrFail();
 

@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Modules\Billing\Contracts\PaymentGateway;
 use Modules\Billing\Data\CheckoutRequestData;
 use Modules\Billing\Data\CheckoutSessionData;
+use Modules\Billing\Data\MoneyData;
 use Modules\Billing\Data\PaymentVerificationData;
 use Modules\Billing\Data\WebhookVerificationResult;
 use Modules\Billing\Enums\PaymentGatewayDriver;
@@ -112,7 +113,7 @@ final class BkashGateway implements PaymentGateway
         /** @var array<string, mixed> $body */
         $body = is_array($response->json()) ? $response->json() : [];
         $trxStatus = (string) ($body['transactionStatus'] ?? '');
-        $amountMinor = PayPalGateway::decimalStringToMinorUnits((string) ($body['amount'] ?? '0.00'));
+        $amountMinor = MoneyData::fromMajorDecimalString((string) ($body['amount'] ?? '0.00'));
         $currency = strtoupper((string) ($body['currency'] ?? $transaction->currency));
 
         return new PaymentVerificationData(
@@ -148,7 +149,7 @@ final class BkashGateway implements PaymentGateway
         $paymentId = (string) ($payload['paymentID'] ?? '');
         $eventId = (string) ($payload['eventId'] ?? $payload['trxID'] ?? $paymentId);
         $status = (string) ($payload['transactionStatus'] ?? $payload['status'] ?? '');
-        $amountMinor = isset($payload['amount']) ? PayPalGateway::decimalStringToMinorUnits((string) $payload['amount']) : null;
+        $amountMinor = isset($payload['amount']) ? MoneyData::fromMajorDecimalString((string) $payload['amount']) : null;
         $currency = isset($payload['currency']) ? strtoupper((string) $payload['currency']) : 'BDT';
 
         return new WebhookVerificationResult(

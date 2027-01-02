@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 use Modules\QrCode\Data\QrStyleData;
 use Modules\QrCode\Enums\QrType;
 
@@ -49,6 +49,7 @@ use Modules\QrCode\Enums\QrType;
 ])]
 class QrCode extends Model
 {
+    use HasPublicId;
     use SoftDeletes;
 
     /**
@@ -76,15 +77,6 @@ class QrCode extends Model
             'scans_count' => 'integer',
             'last_scanned_at' => 'datetime',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (self $qr): void {
-            if (empty($qr->public_id)) {
-                $qr->public_id = (string) Str::ulid();
-            }
-        });
     }
 
     public function styleData(): QrStyleData

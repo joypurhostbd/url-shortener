@@ -65,28 +65,28 @@ final class RecordAnalyticsHitJob implements ShouldQueue
                 'clicked_at' => $occurredAt,
             ]);
 
-            $daily = AnalyticsDailyStat::query()->firstOrCreate(
-                [
-                    'subject_type' => $this->hit->subjectType->value,
-                    'subject_id' => $this->hit->subjectId,
-                    'stat_date' => $statDate,
-                ],
-                [
-                    'total_hits' => 0,
-                    'unique_hits' => 0,
-                    'bot_hits' => 0,
-                ],
-            );
+            DB::table('analytics_daily_stats')->insertOrIgnore([
+                'subject_type' => $this->hit->subjectType->value,
+                'subject_id' => $this->hit->subjectId,
+                'stat_date' => $statDate,
+                'total_hits' => 0,
+                'unique_hits' => 0,
+                'bot_hits' => 0,
+            ]);
 
-            $increments = [
-                'total_hits' => $daily->total_hits + ($device->isBot ? 0 : 1),
-                'unique_hits' => $daily->unique_hits + ($isUnique ? 1 : 0),
-                'bot_hits' => $daily->bot_hits + ($device->isBot ? 1 : 0),
-            ];
+            $totalInc = $device->isBot ? 0 : 1;
+            $uniqueInc = $isUnique ? 1 : 0;
+            $botInc = $device->isBot ? 1 : 0;
 
             AnalyticsDailyStat::query()
-                ->whereKey($daily->id)
-                ->update($increments);
+                ->where('subject_type', $this->hit->subjectType->value)
+                ->where('subject_id', $this->hit->subjectId)
+                ->where('stat_date', $statDate)
+                ->update([
+                    'total_hits' => DB::raw("total_hits + {$totalInc}"),
+                    'unique_hits' => DB::raw("unique_hits + {$uniqueInc}"),
+                    'bot_hits' => DB::raw("bot_hits + {$botInc}"),
+                ]);
         });
     }
 

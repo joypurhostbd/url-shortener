@@ -10,9 +10,9 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Modules\AiCopilot\Enums\AiFeature;
 use Modules\AiCopilot\Enums\AiProviderDriver;
+use Modules\Core\Concerns\HasPublicId;
 
 /**
  * @property int $id
@@ -44,16 +44,9 @@ use Modules\AiCopilot\Enums\AiProviderDriver;
 ])]
 class AiUsageLog extends Model
 {
-    public $timestamps = false;
+    use HasPublicId;
 
-    protected static function booted(): void
-    {
-        static::creating(static function (self $log): void {
-            if (empty($log->public_id)) {
-                $log->public_id = (string) Str::ulid();
-            }
-        });
-    }
+    public $timestamps = false;
 
     /**
      * @return array<string, string>

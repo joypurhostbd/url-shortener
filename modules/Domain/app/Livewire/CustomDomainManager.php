@@ -4,9 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Domain\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 use Modules\Domain\Actions\AddCustomDomainAction;
 use Modules\Domain\Actions\DeleteCustomDomainAction;
 use Modules\Domain\Actions\VerifyCustomDomainAction;
@@ -17,6 +17,8 @@ use Modules\Team\Contracts\WorkspaceContext;
 
 class CustomDomainManager extends Component
 {
+    use ResolvesAuthenticatedUser;
+
     public string $host = '';
 
     public string $scheme = 'https';
@@ -81,16 +83,5 @@ class CustomDomainManager extends Component
             'domains' => $domains,
             'cnameTarget' => (string) config('domain.default_host', 'localhost'),
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

@@ -9,7 +9,7 @@ use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 use Modules\Billing\Contracts\EntitlementChecker;
 use Modules\Billing\Enums\PlanQuota;
-use Modules\Link\Actions\CreateShortLinkAction;
+use Modules\Link\Contracts\LinkManager;
 use Modules\Link\Data\CreateLinkData;
 use Modules\Moderation\Contracts\UrlSafetyChecker;
 use Modules\QrCode\Data\QrStyleData;
@@ -22,7 +22,7 @@ final class CreateQrCodeAction
     public function __construct(
         private readonly QrPayloadBuilder $payloadBuilder,
         private readonly UrlSafetyChecker $urlSafety,
-        private readonly CreateShortLinkAction $createShortLink,
+        private readonly LinkManager $linkManager,
         private readonly EntitlementChecker $entitlements,
     ) {}
 
@@ -76,7 +76,7 @@ final class CreateQrCodeAction
         $linkId = null;
 
         if ($isDynamic && $type === QrType::Url) {
-            $link = $this->createShortLink->execute(new CreateLinkData(
+            $link = $this->linkManager->create(new CreateLinkData(
                 originalUrl: (string) $payload['url'],
                 userId: $user->id,
                 title: $trimmedName.' (QR)',

@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 
 /**
  * @property int $id
@@ -33,19 +33,12 @@ use Illuminate\Support\Str;
 ])]
 class SlackInstallation extends Model
 {
+    use HasPublicId;
+
     /** @var array<string, mixed> */
     protected $attributes = [
         'is_active' => true,
     ];
-
-    protected static function booted(): void
-    {
-        static::creating(static function (self $installation): void {
-            if (empty($installation->public_id)) {
-                $installation->public_id = (string) Str::ulid();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

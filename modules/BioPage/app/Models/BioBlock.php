@@ -9,8 +9,8 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Modules\BioPage\Enums\BioBlockType;
+use Modules\Core\Concerns\HasPublicId;
 
 /**
  * Internal persistence model for Bio Page widget blocks.
@@ -37,6 +37,8 @@ use Modules\BioPage\Enums\BioBlockType;
 ])]
 class BioBlock extends Model
 {
+    use HasPublicId;
+
     /**
      * @var array<string, mixed>
      */
@@ -59,15 +61,6 @@ class BioBlock extends Model
             'is_active' => 'boolean',
             'clicks_count' => 'integer',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (self $block): void {
-            if (empty($block->public_id)) {
-                $block->public_id = (string) Str::ulid();
-            }
-        });
     }
 
     /**

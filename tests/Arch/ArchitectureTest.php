@@ -25,6 +25,19 @@ $modules = [
     'System',
 ];
 
+$internalLayers = [
+    'Models',
+    'Actions',
+    'Services',
+    'Repositories',
+    'Support',
+    'Http',
+    'Jobs',
+    'Listeners',
+    'Policies',
+    'Database\\Seeders',
+];
+
 arch('no debug helpers left in application or modules')
     ->expect(['App', 'Modules'])
     ->not->toUse(['dd', 'dump', 'ray', 'var_dump', 'die', 'exit', 'eval']);
@@ -33,22 +46,28 @@ arch('all module classes declare strict types')
     ->expect('Modules')
     ->toUseStrictTypes();
 
-arch('host application does not access any module Eloquent models directly')
+arch('host application does not access any module internals directly')
     ->expect('App')
-    ->not->toUse(array_map(
-        static fn (string $module): string => "Modules\\{$module}\\Models",
+    ->not->toUse(array_merge(...array_map(
+        static fn (string $module): array => array_map(
+            static fn (string $layer): string => "Modules\\{$module}\\{$layer}",
+            $internalLayers,
+        ),
         $modules,
-    ));
+    )));
 
 foreach ($modules as $current) {
-    $otherModelNamespaces = array_values(array_map(
-        static fn (string $module): string => "Modules\\{$module}\\Models",
+    $otherInternalNamespaces = array_values(array_merge(...array_map(
+        static fn (string $module): array => array_map(
+            static fn (string $layer): string => "Modules\\{$module}\\{$layer}",
+            $internalLayers,
+        ),
         array_filter($modules, static fn (string $module): bool => $module !== $current),
-    ));
+    )));
 
-    arch("{$current} module does not access other modules models")
+    arch("{$current} module does not access other modules internals")
         ->expect("Modules\\{$current}")
-        ->not->toUse($otherModelNamespaces);
+        ->not->toUse($otherInternalNamespaces);
 }
 
 arch('controllers do not use the DB facade directly')
@@ -64,4 +83,5 @@ arch('module contracts are interfaces')
 
 arch('module enums are backed enums')
     ->expect(array_map(static fn (string $module): string => "Modules\\{$module}\\Enums", $modules))
-    ->toBeEnums();
+    ->toBeEnums()
+    ->toExtend(BackedEnum::class);

@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\QrCode\Providers;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
+use Modules\Analytics\Contracts\SubjectAuthorizer;
+use Modules\Analytics\Enums\AnalyticsSubjectType;
 use Modules\QrCode\Contracts\QrRenderer;
 use Modules\QrCode\Livewire\QrCodeManager;
 use Modules\QrCode\Models\QrCode;
@@ -23,7 +26,6 @@ class QrCodeServiceProvider extends ModuleServiceProvider
      * @var list<class-string>
      */
     protected array $providers = [
-        EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
 
@@ -39,6 +41,15 @@ class QrCodeServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Gate::policy(QrCode::class, QrCodePolicy::class);
+
+        $this->app->make(SubjectAuthorizer::class)->register(
+            AnalyticsSubjectType::QrCode,
+            static function (User $user, int $subjectId): bool {
+                $qrCode = QrCode::query()->find($subjectId);
+
+                return $qrCode instanceof QrCode && Gate::forUser($user)->allows('view', $qrCode);
+            },
+        );
 
         Livewire::component('qrcode::qr-code-manager', QrCodeManager::class);
     }

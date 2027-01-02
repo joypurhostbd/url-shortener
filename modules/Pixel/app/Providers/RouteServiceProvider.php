@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Pixel\Providers;
 
 use Illuminate\Support\Facades\Route;

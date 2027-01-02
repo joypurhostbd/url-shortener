@@ -99,6 +99,9 @@ final class RedirectController extends Controller
                 userAgent: $request->userAgent(),
                 referer: $request->headers->get('referer'),
                 clickedAtIso: now()->toIso8601String(),
+                ownerUserId: $link->userId,
+                workspaceId: $link->workspaceId,
+                slug: $link->slug,
             );
         }
 

@@ -4,6 +4,7 @@ use App\Models\User;
 use Livewire\Livewire;
 use Modules\Analytics\Contracts\AnalyticsReader;
 use Modules\Analytics\Contracts\AnalyticsRecorder;
+use Modules\Analytics\Contracts\SubjectAuthorizer;
 use Modules\Analytics\Data\TrackHitData;
 use Modules\Analytics\Enums\AnalyticsSubjectType;
 use Modules\Analytics\Livewire\SubjectStats;
@@ -70,6 +71,14 @@ it('ingests human and bot hits, computes daily unique rollups, and parses user a
         ->and($summary->dailySeries)->toHaveCount(7)
         ->and($summary->topDevices[0]->label)->toBe('Desktop')
         ->and($summary->topReferrers[0]->label)->toBe('facebook.com');
+
+    $viewer = User::factory()->create();
+    app(SubjectAuthorizer::class)->register(
+        AnalyticsSubjectType::Link,
+        static fn (User $u, int $id): bool => $u->id === $viewer->id && $id === 101,
+    );
+
+    $this->actingAs($viewer);
 
     Livewire::test(SubjectStats::class, [
         'subjectType' => AnalyticsSubjectType::Link->value,

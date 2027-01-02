@@ -11,8 +11,8 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
 use Modules\Cms\Enums\ContentStatus;
+use Modules\Core\Concerns\HasPublicId;
 
 /**
  * @property int $id
@@ -50,6 +50,7 @@ use Modules\Cms\Enums\ContentStatus;
 ])]
 class BlogPost extends Model
 {
+    use HasPublicId;
     use SoftDeletes;
 
     /** @var array<string, mixed> */
@@ -57,15 +58,6 @@ class BlogPost extends Model
         'status' => 'draft',
         'views_count' => 0,
     ];
-
-    protected static function booted(): void
-    {
-        static::creating(static function (self $post): void {
-            if (empty($post->public_id)) {
-                $post->public_id = (string) Str::ulid();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

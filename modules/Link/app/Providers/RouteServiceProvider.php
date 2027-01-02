@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Modules\Link\Providers;
 
 use Illuminate\Support\Facades\Route;

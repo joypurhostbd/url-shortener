@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Localization\Providers;
 
+use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\ServiceProvider;
 use Modules\Localization\Contracts\TranslationManager;
+use Modules\Localization\Http\Middleware\ApplyActiveLocale;
 use Modules\Localization\Services\CachedTranslationManager;
 
 class LocalizationServiceProvider extends ServiceProvider
@@ -15,8 +17,10 @@ class LocalizationServiceProvider extends ServiceProvider
 
     protected string $nameLower = 'localization';
 
-    public function boot(): void
+    public function boot(Router $router): void
     {
+        $router->pushMiddlewareToGroup('web', ApplyActiveLocale::class);
+
         $configPath = module_path($this->name, 'config/config.php');
         if (is_file($configPath)) {
             $this->mergeConfigFrom($configPath, $this->nameLower);
@@ -32,7 +36,6 @@ class LocalizationServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
 
         $this->app->singleton(TranslationManager::class, static function (): TranslationManager {

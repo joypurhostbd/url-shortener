@@ -23,7 +23,6 @@ class PixelServiceProvider extends ModuleServiceProvider
      * @var list<class-string>
      */
     protected array $providers = [
-        EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
 

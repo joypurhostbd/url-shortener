@@ -8,7 +8,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\SoftDeletes;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 
 /**
  * @property int $id
@@ -36,6 +36,7 @@ use Illuminate\Support\Str;
 ])]
 class CustomPage extends Model
 {
+    use HasPublicId;
     use SoftDeletes;
 
     /** @var array<string, mixed> */
@@ -44,15 +45,6 @@ class CustomPage extends Model
         'is_published' => true,
         'sort_order' => 0,
     ];
-
-    protected static function booted(): void
-    {
-        static::creating(static function (self $page): void {
-            if (empty($page->public_id)) {
-                $page->public_id = (string) Str::ulid();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\Billing\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
 use Livewire\Component;
@@ -22,9 +21,11 @@ use Modules\Billing\Models\Plan;
 use Modules\Billing\Models\Subscription;
 use Modules\Billing\Services\BankTransferGateway;
 use Modules\Billing\Services\PaymentGatewayManager;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 
 class BillingManager extends Component
 {
+    use ResolvesAuthenticatedUser;
     use WithFileUploads;
 
     public string $selected_plan_slug = '';
@@ -165,16 +166,5 @@ class BillingManager extends Component
             'bankInstructions' => $bankTransfer->instructions(),
             'quotas' => PlanQuota::cases(),
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

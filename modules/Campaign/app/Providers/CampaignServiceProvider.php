@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace Modules\Campaign\Providers;
 
+use App\Models\User;
 use Illuminate\Support\Facades\Gate;
 use Livewire\Livewire;
+use Modules\Analytics\Contracts\SubjectAuthorizer;
+use Modules\Analytics\Enums\AnalyticsSubjectType;
 use Modules\Campaign\Livewire\CampaignManager;
 use Modules\Campaign\Models\Campaign;
 use Modules\Campaign\Policies\CampaignPolicy;
@@ -21,7 +24,6 @@ class CampaignServiceProvider extends ModuleServiceProvider
      * @var list<class-string>
      */
     protected array $providers = [
-        EventServiceProvider::class,
         RouteServiceProvider::class,
     ];
 
@@ -30,6 +32,15 @@ class CampaignServiceProvider extends ModuleServiceProvider
         parent::boot();
 
         Gate::policy(Campaign::class, CampaignPolicy::class);
+
+        $this->app->make(SubjectAuthorizer::class)->register(
+            AnalyticsSubjectType::Campaign,
+            static function (User $user, int $subjectId): bool {
+                $campaign = Campaign::query()->find($subjectId);
+
+                return $campaign instanceof Campaign && Gate::forUser($user)->allows('view', $campaign);
+            },
+        );
 
         Livewire::component('campaign::campaign-manager', CampaignManager::class);
     }

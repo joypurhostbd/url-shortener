@@ -10,6 +10,7 @@ use Illuminate\Support\Facades\Http;
 use Modules\Billing\Contracts\PaymentGateway;
 use Modules\Billing\Data\CheckoutRequestData;
 use Modules\Billing\Data\CheckoutSessionData;
+use Modules\Billing\Data\MoneyData;
 use Modules\Billing\Data\PaymentVerificationData;
 use Modules\Billing\Data\WebhookVerificationResult;
 use Modules\Billing\Enums\PaymentGatewayDriver;
@@ -120,7 +121,7 @@ final class PayPalGateway implements PaymentGateway
         $captureAmount = $body['purchase_units'][0]['payments']['captures'][0]['amount'] ?? null;
         $valueStr = is_array($captureAmount) ? (string) ($captureAmount['value'] ?? '0.00') : '0.00';
         $currency = is_array($captureAmount) ? strtoupper((string) ($captureAmount['currency_code'] ?? $transaction->currency)) : $transaction->currency;
-        $minor = self::decimalStringToMinorUnits($valueStr);
+        $minor = MoneyData::fromMajorDecimalString($valueStr);
 
         return new PaymentVerificationData(
             succeeded: $status === 'COMPLETED',
@@ -169,8 +170,14 @@ final class PayPalGateway implements PaymentGateway
         $resource = is_array($event['resource'] ?? null) ? $event['resource'] : [];
         $orderId = (string) ($resource['supplementary_data']['related_ids']['order_id'] ?? $resource['id'] ?? '');
 
-        $amountNode = is_array($resource['amount'] ?? null) ? $resource['amount'] : [];
-        $amountMinor = isset($amountNode['value']) ? self::decimalStringToMinorUnits((string) $amountNode['value']) : null;
+        $amountNode = is_array($resource['amount'] ?? null)
+            ? $resource['amount']
+            : (is_array($resource['purchase_units'][0]['payments']['captures'][0]['amount'] ?? null)
+                ? $resource['purchase_units'][0]['payments']['captures'][0]['amount']
+                : (is_array($resource['purchase_units'][0]['amount'] ?? null)
+                    ? $resource['purchase_units'][0]['amount']
+                    : []));
+        $amountMinor = isset($amountNode['value']) ? MoneyData::fromMajorDecimalString((string) $amountNode['value']) : null;
         $currency = isset($amountNode['currency_code']) ? strtoupper((string) $amountNode['currency_code']) : null;
 
         return new WebhookVerificationResult(
@@ -187,15 +194,7 @@ final class PayPalGateway implements PaymentGateway
 
     public static function decimalStringToMinorUnits(string $value): int
     {
-        $clean = trim($value);
-        if (preg_match('/^(\d+)(?:\.(\d{1,2}))?$/', $clean, $matches) !== 1) {
-            return 0;
-        }
-
-        $major = (int) $matches[1];
-        $minorStr = str_pad($matches[2] ?? '00', 2, '0', STR_PAD_RIGHT);
-
-        return ($major * 100) + (int) $minorStr;
+        return MoneyData::fromMajorDecimalString($value);
     }
 
     private function accessToken(): string

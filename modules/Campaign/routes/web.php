@@ -19,8 +19,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 
 Route::get('/c/{slug}', CampaignHubController::class)
     ->where('slug', '[a-zA-Z0-9_-]{3,100}')
+    ->middleware('throttle:120,1')
     ->name('campaign.hub');
 
 Route::get('/r/{slug}', CampaignRotatorController::class)
     ->where('slug', '[a-zA-Z0-9_-]{3,100}')
+    ->middleware('throttle:120,1')
     ->name('campaign.rotator');

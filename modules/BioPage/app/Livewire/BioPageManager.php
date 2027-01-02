@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\BioPage\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithPagination;
@@ -12,9 +11,11 @@ use Modules\BioPage\Actions\CreateBioPageAction;
 use Modules\BioPage\Actions\DeleteBioPageAction;
 use Modules\BioPage\Data\BioThemeData;
 use Modules\BioPage\Models\BioPage;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 
 class BioPageManager extends Component
 {
+    use ResolvesAuthenticatedUser;
     use WithPagination;
 
     public string $slug = '';
@@ -70,16 +71,5 @@ class BioPageManager extends Component
             'pages' => $pages,
             'presets' => array_keys(BioThemeData::presets()),
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

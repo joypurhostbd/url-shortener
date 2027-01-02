@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Moderation\Services;
 
+use Closure;
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
 use Modules\Domain\Contracts\DomainResolver;
 use Modules\Moderation\Contracts\UrlSafetyChecker;
@@ -13,12 +14,17 @@ use Modules\Moderation\Models\BlacklistRule;
 
 final class DefaultUrlSafetyChecker implements UrlSafetyChecker
 {
+    /**
+     * @param  (Closure(string): list<string>)|null  $dnsResolver
+     */
     public function __construct(
         private readonly CacheRepository $cache,
         private readonly DomainResolver $domains,
         private readonly string $cacheKey,
         private readonly int $cacheTtlSeconds,
         private readonly bool $allowPrivateHosts,
+        private readonly ?Closure $dnsResolver = null,
+        private readonly bool $resolveDns = true,
     ) {}
 
     public function check(string $url): UrlValidationResult
@@ -75,16 +81,62 @@ final class DefaultUrlSafetyChecker implements UrlSafetyChecker
         }
 
         if (filter_var($host, FILTER_VALIDATE_IP) !== false) {
-            $isPublic = filter_var(
-                $host,
-                FILTER_VALIDATE_IP,
-                FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
-            );
+            return ! self::isPublicIp($host);
+        }
 
-            return $isPublic === false;
+        foreach ($this->resolveHostIps($host) as $ip) {
+            if (! self::isPublicIp($ip)) {
+                return true;
+            }
         }
 
         return false;
+    }
+
+    public static function isPublicIp(string $ip): bool
+    {
+        return filter_var(
+            $ip,
+            FILTER_VALIDATE_IP,
+            FILTER_FLAG_NO_PRIV_RANGE | FILTER_FLAG_NO_RES_RANGE,
+        ) !== false;
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function resolveHostIps(string $host): array
+    {
+        if ($this->dnsResolver !== null) {
+            return ($this->dnsResolver)($host);
+        }
+
+        if (! $this->resolveDns) {
+            return [];
+        }
+
+        $ips = [];
+        $records = @dns_get_record($host, DNS_A | DNS_AAAA);
+
+        if (is_array($records)) {
+            foreach ($records as $record) {
+                if (isset($record['ip']) && is_string($record['ip'])) {
+                    $ips[] = $record['ip'];
+                }
+                if (isset($record['ipv6']) && is_string($record['ipv6'])) {
+                    $ips[] = $record['ipv6'];
+                }
+            }
+        }
+
+        if ($ips === []) {
+            $fallback = @gethostbynamel($host);
+            if (is_array($fallback)) {
+                $ips = $fallback;
+            }
+        }
+
+        return array_values(array_unique($ips));
     }
 
     private function isPlatformDomain(string $host): bool

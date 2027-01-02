@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace Modules\AiCopilot\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Modules\AiCopilot\Actions\GenerateBioDraftAction;
@@ -14,10 +13,14 @@ use Modules\AiCopilot\Enums\AiProviderDriver;
 use Modules\AiCopilot\Models\AiUsageLog;
 use Modules\AiCopilot\Services\AiCreditMeter;
 use Modules\AiCopilot\Services\AiProviderManager;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 use Modules\Link\Contracts\LinkRepository;
+use Modules\Team\Contracts\WorkspaceContext;
 
 class AiCopilotWorkspace extends Component
 {
+    use ResolvesAuthenticatedUser;
+
     public string $provider = '';
 
     public string $slug_url = '';
@@ -72,16 +75,20 @@ class AiCopilotWorkspace extends Component
         $this->bioResult = $res['content'];
     }
 
-    public function generateInsights(GenerateClickInsightsAction $action): void
+    public function generateInsights(GenerateClickInsightsAction $action, WorkspaceContext $workspaces): void
     {
         $this->errorMessage = null;
         $this->validate(['insight_link_public_id' => ['required', 'string']]);
 
+        $user = $this->authenticatedUser();
+        $workspace = $workspaces->currentFor($user);
+
         $res = $action->execute(
-            user: $this->authenticatedUser(),
+            user: $user,
             linkPublicId: $this->insight_link_public_id,
             days: 30,
             provider: AiProviderDriver::tryFrom($this->provider),
+            workspaceId: $workspace->id,
         );
 
         $this->insightResult = $res['insights'];
@@ -91,24 +98,16 @@ class AiCopilotWorkspace extends Component
         AiCreditMeter $meter,
         AiProviderManager $providers,
         LinkRepository $links,
+        WorkspaceContext $workspaces,
     ): View {
         $user = $this->authenticatedUser();
+        $workspace = $workspaces->currentFor($user);
 
         return view('ai-copilot::livewire.ai-copilot-workspace', [
-            'balance' => $meter->balanceFor($user),
+            'balance' => $meter->balanceFor($user, $workspace->id),
             'configuredDrivers' => $providers->configuredDrivers(),
-            'userLinks' => $links->forUserOrWorkspace($user->id, null, 50),
+            'userLinks' => $links->forUserOrWorkspace($user->id, $workspace->id, 50),
             'recentLogs' => AiUsageLog::query()->where('user_id', $user->id)->latest('id')->limit(10)->get(),
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

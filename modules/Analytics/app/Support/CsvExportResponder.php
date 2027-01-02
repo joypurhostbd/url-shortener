@@ -6,10 +6,11 @@ namespace Modules\Analytics\Support;
 
 use League\Csv\Writer;
 use Modules\Analytics\Contracts\AnalyticsReader;
+use Modules\Analytics\Contracts\CsvExporter;
 use Modules\Analytics\Enums\AnalyticsSubjectType;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
-final class CsvExportResponder
+final class CsvExportResponder implements CsvExporter
 {
     public function __construct(
         private readonly AnalyticsReader $reader,

@@ -57,7 +57,6 @@ final class ApiAccountController extends Controller
 
         $list = array_map(
             static fn (DomainData $domain): array => [
-                'id' => $domain->id,
                 'public_id' => $domain->publicId,
                 'host' => $domain->host,
                 'scheme' => $domain->scheme,

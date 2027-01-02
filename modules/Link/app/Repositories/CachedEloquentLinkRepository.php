@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace Modules\Link\Repositories;
 
 use Illuminate\Contracts\Cache\Repository as CacheRepository;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Facades\DB;
 use Modules\Link\Contracts\LinkRepository;
 use Modules\Link\Data\LinkData;
 use Modules\Link\Models\Link;
@@ -63,14 +65,12 @@ final class CachedEloquentLinkRepository implements LinkRepository
             return [];
         }
 
-        return array_values(
-            Link::query()
-                ->with('targetingRules')
-                ->whereIn('id', $ids)
-                ->get()
-                ->map(static fn (Link $link): LinkData => $link->toData())
-                ->all(),
-        );
+        $links = Link::query()
+            ->with('targetingRules')
+            ->whereIn('id', $ids)
+            ->get();
+
+        return $this->hydrateCollection($links);
     }
 
     /**
@@ -78,20 +78,19 @@ final class CachedEloquentLinkRepository implements LinkRepository
      */
     public function forUserOrWorkspace(int $userId, ?int $workspaceId = null, int $limit = 100): array
     {
-        return array_values(
-            Link::query()
-                ->where(static function ($query) use ($userId, $workspaceId): void {
-                    $query->where('user_id', $userId);
-                    if ($workspaceId !== null) {
-                        $query->orWhere('workspace_id', $workspaceId);
-                    }
-                })
-                ->latest('id')
-                ->limit($limit)
-                ->get()
-                ->map(static fn (Link $link): LinkData => $link->toData())
-                ->all(),
-        );
+        $links = Link::query()
+            ->with('targetingRules')
+            ->where(static function ($query) use ($userId, $workspaceId): void {
+                $query->where('user_id', $userId);
+                if ($workspaceId !== null) {
+                    $query->orWhere('workspace_id', $workspaceId);
+                }
+            })
+            ->latest('id')
+            ->limit($limit)
+            ->get();
+
+        return $this->hydrateCollection($links);
     }
 
     public function slugExists(int $domainId, string $slug, ?int $ignoreLinkId = null): bool
@@ -112,21 +111,20 @@ final class CachedEloquentLinkRepository implements LinkRepository
             return [];
         }
 
-        return array_values(
-            Link::query()
-                ->whereNull('user_id')
-                ->where('anonymous_token', $tokenHash)
-                ->latest('id')
-                ->limit($limit)
-                ->get()
-                ->map(static fn (Link $link): LinkData => $link->toData())
-                ->all(),
-        );
+        $links = Link::query()
+            ->with('targetingRules')
+            ->whereNull('user_id')
+            ->where('anonymous_token', $tokenHash)
+            ->latest('id')
+            ->limit($limit)
+            ->get();
+
+        return $this->hydrateCollection($links);
     }
 
     public function incrementClicks(int $linkId): void
     {
-        $link = Link::query()->find($linkId);
+        $link = Link::query()->select(['id', 'domain_id', 'slug', 'max_clicks'])->find($linkId);
 
         if (! $link instanceof Link) {
             return;
@@ -144,6 +142,36 @@ final class CachedEloquentLinkRepository implements LinkRepository
     public function invalidateCache(int $domainId, string $slug): void
     {
         $this->cache->forget($this->cacheKey($domainId, trim($slug)));
+    }
+
+    /**
+     * Batch-hydrate Link models into LinkData DTOs without N+1 queries on link_pixels.
+     *
+     * @param  Collection<int, Link>  $links
+     * @return list<LinkData>
+     */
+    private function hydrateCollection(Collection $links): array
+    {
+        if ($links->isEmpty()) {
+            return [];
+        }
+
+        $linkIds = $links->pluck('id')->all();
+
+        /** @var array<int, list<int>> $pixelsByLink */
+        $pixelsByLink = [];
+        $rows = DB::table('link_pixels')
+            ->whereIn('link_id', $linkIds)
+            ->get(['link_id', 'pixel_id']);
+
+        foreach ($rows as $row) {
+            $lid = (int) $row->link_id;
+            $pixelsByLink[$lid][] = (int) $row->pixel_id;
+        }
+
+        return array_values(
+            $links->map(static fn (Link $link): LinkData => $link->toData($pixelsByLink[$link->id] ?? []))->all(),
+        );
     }
 
     private function cacheKey(int $domainId, string $slug): string

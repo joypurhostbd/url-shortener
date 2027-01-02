@@ -24,23 +24,25 @@ final class CachedTranslationManager implements TranslationManager
      */
     public function activeLanguages(): array
     {
-        if (! Schema::hasTable('languages')) {
-            return [new LanguageData('en', 'English', 'English', 'ltr', true, true)];
-        }
-
         /** @var list<array<string, mixed>> $cached */
         $cached = $this->cache->remember(
             $this->cachePrefix.'languages:active',
             $this->ttlSeconds,
-            static fn (): array => array_values(
-                Language::query()
-                    ->where('is_active', true)
-                    ->orderByDesc('is_default')
-                    ->orderBy('name')
-                    ->get()
-                    ->map(static fn (Language $l): array => $l->toData()->toArray())
-                    ->all(),
-            ),
+            static function (): array {
+                if (! Schema::hasTable('languages')) {
+                    return [];
+                }
+
+                return array_values(
+                    Language::query()
+                        ->where('is_active', true)
+                        ->orderByDesc('is_default')
+                        ->orderBy('name')
+                        ->get()
+                        ->map(static fn (Language $l): array => $l->toData()->toArray())
+                        ->all(),
+                );
+            },
         );
 
         if ($cached === []) {
@@ -150,15 +152,15 @@ final class CachedTranslationManager implements TranslationManager
      */
     private function groupMap(string $languageCode, string $group): array
     {
-        if (! Schema::hasTable('translations')) {
-            return [];
-        }
-
         /** @var array<string, string> $map */
         $map = $this->cache->remember(
             $this->cachePrefix.'strings:'.$languageCode.':'.$group,
             $this->ttlSeconds,
             static function () use ($languageCode, $group): array {
+                if (! Schema::hasTable('translations')) {
+                    return [];
+                }
+
                 $rows = Translation::query()
                     ->where('language_code', $languageCode)
                     ->where('group', $group)

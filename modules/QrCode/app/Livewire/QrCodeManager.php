@@ -4,13 +4,13 @@ declare(strict_types=1);
 
 namespace Modules\QrCode\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Str;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
 use Livewire\WithPagination;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 use Modules\QrCode\Actions\CreateQrCodeAction;
 use Modules\QrCode\Actions\DeleteQrCodeAction;
 use Modules\QrCode\Contracts\QrRenderer;
@@ -24,6 +24,7 @@ use Throwable;
 
 class QrCodeManager extends Component
 {
+    use ResolvesAuthenticatedUser;
     use WithFileUploads, WithPagination;
 
     public string $name = '';
@@ -145,7 +146,7 @@ class QrCodeManager extends Component
         try {
             $previewPayload = $payloadBuilder->build($qrType, $this->collectPayload($qrType));
         } catch (Throwable) {
-            $previewPayload = (string) config('app.url', 'https://joypurhost.com');
+            $previewPayload = (string) config('app.url', 'https://localhost');
         }
 
         $previewSvg = $renderer->renderSvg($previewPayload, $this->buildStyle());
@@ -218,16 +219,5 @@ class QrCodeManager extends Component
             blockShape: QrBlockShape::tryFrom($this->block_shape) ?? QrBlockShape::Margin,
             labelText: $this->label_text !== '' ? $this->label_text : null,
         );
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

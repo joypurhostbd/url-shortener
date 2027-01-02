@@ -17,6 +17,7 @@ use Modules\System\Contracts\ReleaseVerifier;
 use Modules\System\Data\ReleaseManifestData;
 use Modules\System\Enums\UpdateStatus;
 use Modules\System\Models\SystemUpdateLog;
+use Modules\System\Services\FilesystemCleaner;
 use Modules\System\Services\GitDeploymentOrchestrator;
 use Modules\System\Services\SystemBackupService;
 use Modules\System\Services\SystemVersionResolver;
@@ -216,7 +217,7 @@ final class ApplySignedUpdateAction
             if ($enteredMaintenance) {
                 Artisan::call('up');
             }
-            $this->deleteDirectory($tempWorkDir);
+            FilesystemCleaner::deleteDirectory($tempWorkDir);
             $lock->release();
         }
     }
@@ -232,30 +233,5 @@ final class ApplySignedUpdateAction
         } catch (\Throwable) {
             return 0;
         }
-    }
-
-    private function deleteDirectory(string $dir): void
-    {
-        if (! is_dir($dir)) {
-            return;
-        }
-
-        $items = scandir($dir);
-        if (! is_array($items)) {
-            return;
-        }
-
-        foreach ($items as $item) {
-            if ($item === '.' || $item === '..') {
-                continue;
-            }
-            $path = $dir.DIRECTORY_SEPARATOR.$item;
-            if (is_dir($path) && ! is_link($path)) {
-                $this->deleteDirectory($path);
-            } else {
-                @unlink($path);
-            }
-        }
-        @rmdir($dir);
     }
 }

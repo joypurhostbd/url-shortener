@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace Modules\Developer\Providers;
 
+use Illuminate\Routing\Router;
 use Illuminate\Support\ServiceProvider;
+use Modules\Developer\Http\Middleware\EnsureApiAccess;
 
 class DeveloperServiceProvider extends ServiceProvider
 {
@@ -12,8 +14,10 @@ class DeveloperServiceProvider extends ServiceProvider
 
     protected string $nameLower = 'developer';
 
-    public function boot(): void
+    public function boot(Router $router): void
     {
+        $router->aliasMiddleware('api.access', EnsureApiAccess::class);
+
         $configPath = module_path($this->name, 'config/config.php');
         if (is_file($configPath)) {
             $this->mergeConfigFrom($configPath, $this->nameLower);
@@ -27,7 +31,6 @@ class DeveloperServiceProvider extends ServiceProvider
 
     public function register(): void
     {
-        $this->app->register(EventServiceProvider::class);
         $this->app->register(RouteServiceProvider::class);
     }
 }

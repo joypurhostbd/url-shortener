@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Developer\Livewire;
 
-use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
+use Modules\Core\Concerns\ResolvesAuthenticatedUser;
 
 class ApiKeyManager extends Component
 {
+    use ResolvesAuthenticatedUser;
+
     public string $name = '';
 
     public ?string $plainTextToken = null;
@@ -53,15 +55,5 @@ class ApiKeyManager extends Component
             'tokens' => $user->tokens()->latest('id')->get(),
             'apiBaseUrl' => rtrim((string) config('app.url'), '/').'/api/v1',
         ]);
-    }
-
-    private function authenticatedUser(): User
-    {
-        $user = auth()->user();
-        if (! $user instanceof User) {
-            abort(403);
-        }
-
-        return $user;
     }
 }

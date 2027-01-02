@@ -45,6 +45,19 @@ final readonly class MoneyData
         return new self($tax, strtoupper($this->currency));
     }
 
+    public static function fromMajorDecimalString(string $value): int
+    {
+        $clean = trim($value);
+        if (preg_match('/^(\d+)(?:\.(\d{1,2}))?$/', $clean, $matches) !== 1) {
+            return 0;
+        }
+
+        $major = (int) $matches[1];
+        $minorStr = str_pad($matches[2] ?? '00', 2, '0', STR_PAD_RIGHT);
+
+        return ($major * 100) + (int) $minorStr;
+    }
+
     public function toMajorDecimalString(): string
     {
         $major = intdiv($this->minorUnits, 100);

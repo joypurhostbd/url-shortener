@@ -6,18 +6,13 @@ namespace Modules\System\Actions;
 
 use App\Enums\RoleName;
 use App\Models\User;
-use Database\Seeders\RolesSeeder;
+use Database\Seeders\DatabaseSeeder;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Validation\ValidationException;
-use Modules\Appearance\Database\Seeders\AppearanceDatabaseSeeder;
-use Modules\Billing\Database\Seeders\BillingDatabaseSeeder;
-use Modules\Cms\Database\Seeders\CmsDatabaseSeeder;
-use Modules\Core\Database\Seeders\CoreDatabaseSeeder;
-use Modules\Domain\Database\Seeders\DomainDatabaseSeeder;
-use Modules\Localization\Database\Seeders\LocalizationDatabaseSeeder;
 use Modules\System\Contracts\EnvironmentWriter;
+use Modules\System\Services\FilesystemCleaner;
 use Modules\System\Services\InstallerState;
 use Modules\System\Services\SystemRequirementsChecker;
 use RuntimeException;
@@ -93,15 +88,7 @@ final class RunWebInstallAction
                 throw new RuntimeException('Database migration failed during installation.');
             }
 
-            foreach ([
-                RolesSeeder::class,
-                CoreDatabaseSeeder::class,
-                DomainDatabaseSeeder::class,
-                BillingDatabaseSeeder::class,
-                LocalizationDatabaseSeeder::class,
-                AppearanceDatabaseSeeder::class,
-                CmsDatabaseSeeder::class,
-            ] as $seederClass) {
+            foreach (DatabaseSeeder::baseSeeders() as $seederClass) {
                 if (Artisan::call('db:seed', ['--class' => $seederClass, '--force' => true]) !== 0) {
                     throw new RuntimeException("Seeder failed during installation: {$seederClass}");
                 }
@@ -151,7 +138,7 @@ final class RunWebInstallAction
                 }
 
                 // Clean up Stage 1 temporary bootstrap artifacts (composer.phar, .csrf_key)
-                $this->purgeDirectory(storage_path('app/installer'));
+                FilesystemCleaner::deleteDirectory(storage_path('app/installer'));
             }
 
             return $admin;
@@ -159,30 +146,5 @@ final class RunWebInstallAction
             flock($lockHandle, LOCK_UN);
             fclose($lockHandle);
         }
-    }
-
-    private function purgeDirectory(string $dir): void
-    {
-        if (! is_dir($dir) || is_link($dir)) {
-            return;
-        }
-
-        $items = scandir($dir);
-        if (! is_array($items)) {
-            return;
-        }
-
-        foreach ($items as $item) {
-            if ($item === '.' || $item === '..') {
-                continue;
-            }
-            $path = $dir.DIRECTORY_SEPARATOR.$item;
-            if (is_dir($path) && ! is_link($path)) {
-                $this->purgeDirectory($path);
-            } else {
-                @unlink($path);
-            }
-        }
-        @rmdir($dir);
     }
 }

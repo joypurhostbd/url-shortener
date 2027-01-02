@@ -14,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Crypt;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 
 /**
  * @property int $id
@@ -49,6 +49,7 @@ use Illuminate\Support\Str;
 #[Hidden(['secret_encrypted'])]
 class WebhookEndpoint extends Model
 {
+    use HasPublicId;
     use SoftDeletes;
 
     /** @var array<string, mixed> */
@@ -57,15 +58,6 @@ class WebhookEndpoint extends Model
         'is_active' => true,
         'failure_count' => 0,
     ];
-
-    protected static function booted(): void
-    {
-        static::creating(static function (self $endpoint): void {
-            if (empty($endpoint->public_id)) {
-                $endpoint->public_id = (string) Str::ulid();
-            }
-        });
-    }
 
     /**
      * @return array<string, string>

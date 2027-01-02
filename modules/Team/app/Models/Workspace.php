@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Attributes\Table;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Str;
+use Modules\Core\Concerns\HasPublicId;
 
 /**
  * @property int $id
@@ -25,6 +25,8 @@ use Illuminate\Support\Str;
 #[Fillable(['owner_user_id', 'name', 'slug', 'is_personal'])]
 class Workspace extends Model
 {
+    use HasPublicId;
+
     /**
      * @return array<string, string>
      */
@@ -34,15 +36,6 @@ class Workspace extends Model
             'owner_user_id' => 'integer',
             'is_personal' => 'boolean',
         ];
-    }
-
-    protected static function booted(): void
-    {
-        static::creating(function (self $workspace): void {
-            if (empty($workspace->public_id)) {
-                $workspace->public_id = (string) Str::ulid();
-            }
-        });
     }
 
     /**

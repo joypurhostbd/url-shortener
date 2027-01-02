@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\AiCopilot\Actions;
 
+use App\Enums\RoleName;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
 use Modules\AiCopilot\Enums\AiFeature;
@@ -12,6 +13,8 @@ use Modules\AiCopilot\Services\AiCreditMeter;
 use Modules\Analytics\Contracts\AnalyticsReader;
 use Modules\Analytics\Enums\AnalyticsSubjectType;
 use Modules\Link\Contracts\LinkRepository;
+use Modules\Team\Contracts\WorkspaceContext;
+use Modules\Team\Enums\WorkspacePermission;
 
 final class GenerateClickInsightsAction
 {
@@ -19,6 +22,7 @@ final class GenerateClickInsightsAction
         private readonly AiCreditMeter $meter,
         private readonly LinkRepository $links,
         private readonly AnalyticsReader $analytics,
+        private readonly WorkspaceContext $workspaces,
     ) {}
 
     /**
@@ -32,7 +36,14 @@ final class GenerateClickInsightsAction
         ?int $workspaceId = null,
     ): array {
         $link = $this->links->findByPublicId($linkPublicId);
-        if ($link === null || ($link->userId !== $user->id && $link->workspaceId !== $workspaceId)) {
+
+        $canAccess = $link !== null && (
+            $user->hasAnyRole(RoleName::adminPanelRoles())
+            || $link->userId === $user->id
+            || ($link->workspaceId !== null && $this->workspaces->canPerform($user, $link->workspaceId, WorkspacePermission::View))
+        );
+
+        if (! $canAccess) {
             throw ValidationException::withMessages(['link' => 'Short link not found or inaccessible.']);
         }
 

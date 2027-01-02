@@ -77,7 +77,7 @@ final class StartCheckoutAction
         $tax = $subtotal->percentageBps($taxBps);
         $total = $subtotal->add($tax);
 
-        [$invoice, $transaction] = DB::transaction(function () use (
+        [$invoice, $transaction] = $this->invoiceNumbers->withSequenceLock(fn (): array => DB::transaction(function () use (
             $user,
             $plan,
             $cycle,
@@ -133,7 +133,7 @@ final class StartCheckoutAction
             ]);
 
             return [$invoice, $transaction];
-        });
+        }));
 
         $returnUrl = route('billing.callback', [
             'gateway' => $driver->value,

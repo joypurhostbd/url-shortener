@@ -24,8 +24,10 @@ Route::middleware(['auth', 'verified'])->group(function (): void {
 Route::get('/@{slug}/go/{blockPublicId}', [PublicBioController::class, 'outbound'])
     ->where('slug', '[a-zA-Z0-9_-]{3,100}')
     ->where('blockPublicId', '[0-9A-HJKMNP-TV-Z]{26}')
+    ->middleware('throttle:120,1')
     ->name('bio.outbound');
 
 Route::get('/@{slug}', [PublicBioController::class, 'show'])
     ->where('slug', '[a-zA-Z0-9_-]{3,100}')
+    ->middleware('throttle:120,1')
     ->name('bio.public');

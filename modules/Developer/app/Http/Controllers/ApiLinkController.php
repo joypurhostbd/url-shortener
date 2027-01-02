@@ -12,9 +12,7 @@ use Illuminate\Support\Carbon;
 use Modules\Analytics\Contracts\AnalyticsReader;
 use Modules\Analytics\Enums\AnalyticsSubjectType;
 use Modules\Domain\Contracts\DomainResolver;
-use Modules\Link\Actions\CreateShortLinkAction;
-use Modules\Link\Actions\DeleteShortLinkAction;
-use Modules\Link\Actions\UpdateShortLinkAction;
+use Modules\Link\Contracts\LinkManager;
 use Modules\Link\Contracts\LinkRepository;
 use Modules\Link\Data\CreateLinkData;
 use Modules\Link\Data\LinkData;
@@ -46,7 +44,7 @@ final class ApiLinkController extends Controller
         return response()->json(['data' => $items]);
     }
 
-    public function store(Request $request, CreateShortLinkAction $creator): JsonResponse
+    public function store(Request $request, LinkManager $linkManager): JsonResponse
     {
         $user = $this->user($request);
 
@@ -69,7 +67,7 @@ final class ApiLinkController extends Controller
         $customParams = is_array($validated['custom_params'] ?? null) ? $validated['custom_params'] : [];
         $workspace = $this->workspaces->currentFor($user);
 
-        $link = $creator->execute(new CreateLinkData(
+        $link = $linkManager->create(new CreateLinkData(
             originalUrl: (string) $validated['url'],
             userId: $user->id,
             domainId: isset($validated['domain_id']) ? (int) $validated['domain_id'] : null,
@@ -97,7 +95,7 @@ final class ApiLinkController extends Controller
         return response()->json(['data' => $this->serializeLink($link)]);
     }
 
-    public function update(Request $request, string $publicId, UpdateShortLinkAction $updater): JsonResponse
+    public function update(Request $request, string $publicId, LinkManager $linkManager): JsonResponse
     {
         $user = $this->user($request);
         $existing = $this->links->findByPublicId($publicId);
@@ -115,7 +113,7 @@ final class ApiLinkController extends Controller
             'max_clicks' => ['nullable', 'integer', 'min:1'],
         ]);
 
-        $updated = $updater->execute($user, $publicId, new UpdateLinkData(
+        $updated = $linkManager->update($user, $publicId, new UpdateLinkData(
             originalUrl: (string) ($validated['url'] ?? $existing->originalUrl),
             title: array_key_exists('title', $validated) ? ($validated['title'] !== null ? (string) $validated['title'] : null) : $existing->title,
             status: isset($validated['status']) ? LinkStatus::from((string) $validated['status']) : $existing->status,
@@ -133,10 +131,10 @@ final class ApiLinkController extends Controller
         return response()->json(['data' => $this->serializeLink($updated)]);
     }
 
-    public function destroy(Request $request, string $publicId, DeleteShortLinkAction $deleter): JsonResponse
+    public function destroy(Request $request, string $publicId, LinkManager $linkManager): JsonResponse
     {
         $user = $this->user($request);
-        $deleter->execute($user, $publicId);
+        $linkManager->delete($user, $publicId);
 
         return response()->json(['deleted' => true]);
     }

@@ -19,12 +19,15 @@ final class RecordLinkAnalyticsHit
 
     public function handle(LinkClicked $event): void
     {
-        $link = $this->links->findByPublicId($event->linkPublicId);
+        $ownerUserId = $event->ownerUserId;
+        if ($ownerUserId === null && $event->slug === null) {
+            $ownerUserId = $this->links->findByPublicId($event->linkPublicId)?->userId;
+        }
 
         $this->analytics->record(new TrackHitData(
             subjectType: AnalyticsSubjectType::Link,
             subjectId: $event->linkId,
-            ownerUserId: $link?->userId,
+            ownerUserId: $ownerUserId,
             ipAddress: $event->ipAddress,
             userAgent: $event->userAgent,
             referer: $event->referer,
