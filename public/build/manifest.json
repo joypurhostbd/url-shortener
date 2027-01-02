@@ -28,12 +28,21 @@
     "src": "_instrument-sans-600-normal-B9e8oLYv.woff"
   },
   "resources/css/app.css": {
-    "file": "assets/app-CSuvg856.css",
+    "file": "assets/app-Dviyzcj5.css",
     "name": "app",
     "names": [
       "app.css"
     ],
     "src": "resources/css/app.css",
+    "isEntry": true
+  },
+  "resources/css/filament-custom.css": {
+    "file": "assets/filament-custom-Dj5VNWi_.css",
+    "name": "filament-custom",
+    "names": [
+      "filament-custom.css"
+    ],
+    "src": "resources/css/filament-custom.css",
     "isEntry": true
   },
   "resources/js/app.js": {

@@ -1,0 +1,6 @@
+@import "tailwindcss/theme";
+@import "tailwindcss/utilities";
+
+@source "../../modules/*/resources/views/filament/**/*.blade.php";
+
+@custom-variant dark (&:where(.dark, .dark *));

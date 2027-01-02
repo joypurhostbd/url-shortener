@@ -199,13 +199,17 @@
         <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <h2 class="text-base font-semibold text-zinc-900 dark:text-white">Your Links</h2>
             <div class="flex flex-col sm:flex-row gap-2">
-                <flux:input wire:model.live.debounce.300ms="search" placeholder="Search slug, title, or URL..." />
-                <flux:select wire:model.live="statusFilter">
-                    <option value="">All Statuses</option>
-                    <option value="active">Active</option>
-                    <option value="disabled">Disabled</option>
-                    <option value="archived">Archived</option>
-                </flux:select>
+                <div class="w-full sm:w-72 shrink-0">
+                    <flux:input wire:model.live.debounce.300ms="search" placeholder="Search slug, title, or URL..." />
+                </div>
+                <div class="w-full sm:w-44 shrink-0">
+                    <flux:select wire:model.live="statusFilter">
+                        <option value="">All Statuses</option>
+                        <option value="active">Active</option>
+                        <option value="disabled">Disabled</option>
+                        <option value="archived">Archived</option>
+                    </flux:select>
+                </div>
             </div>
         </div>
 

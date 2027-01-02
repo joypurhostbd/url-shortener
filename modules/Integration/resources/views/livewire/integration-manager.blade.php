@@ -32,7 +32,10 @@
                 </div>
             </div>
 
-            <p class="text-xs text-zinc-500">Zapier REST Hook Subscribe URL: <code class="font-mono">{{ $zapierSubscribeUrl }}</code></p>
+            <div class="text-xs text-zinc-500 dark:text-zinc-400">
+                <span>Zapier REST Hook Subscribe URL:</span>
+                <code class="mt-1 block overflow-x-auto whitespace-nowrap rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-1 font-mono text-[11px] text-zinc-700 dark:text-zinc-200">{{ $zapierSubscribeUrl }}</code>
+            </div>
 
             <div class="flex justify-end">
                 <flux:button type="submit" variant="primary">Register Webhook</flux:button>
@@ -41,9 +44,10 @@
 
         <form wire:submit="connectSlack" class="rounded-xl border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-6 space-y-4">
             <h2 class="text-base font-semibold text-zinc-900 dark:text-white">Slack Slash Command (/shorten)</h2>
-            <p class="text-xs text-zinc-500 dark:text-zinc-400">
-                Configure Request URL in your Slack App to: <code class="font-mono break-all">{{ $slackCommandUrl }}</code>
-            </p>
+            <div class="text-xs text-zinc-500 dark:text-zinc-400">
+                <span>Configure Request URL in your Slack App to:</span>
+                <code class="mt-1 block overflow-x-auto whitespace-nowrap rounded bg-zinc-100 dark:bg-zinc-800 px-2 py-1 font-mono text-[11px] text-zinc-700 dark:text-zinc-200">{{ $slackCommandUrl }}</code>
+            </div>
             <flux:input wire:model="slack_team_id" label="Slack Team ID" placeholder="T0123456789" required />
             <flux:input wire:model="slack_team_name" label="Slack Workspace Name" placeholder="JoypurHost Ops" required />
             <div class="flex justify-end">
