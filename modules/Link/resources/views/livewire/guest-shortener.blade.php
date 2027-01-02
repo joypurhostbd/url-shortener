@@ -3,7 +3,7 @@
         <form wire:submit="shorten" class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 shadow-sm space-y-4">
             <div class="space-y-1.5">
                 <label for="guest-original-url" class="block text-sm font-medium text-zinc-700 dark:text-zinc-300">
-                    Paste a long URL
+                    {{ __('Paste a long URL') }}
                 </label>
                 <div class="flex flex-col sm:flex-row gap-3">
                     <input
@@ -19,8 +19,8 @@
                         wire:loading.attr="disabled"
                         class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-6 py-3 text-sm font-semibold text-white hover:bg-indigo-500 disabled:opacity-60 transition cursor-pointer"
                     >
-                        <span wire:loading.remove wire:target="shorten">Shorten URL</span>
-                        <span wire:loading wire:target="shorten">Shortening...</span>
+                        <span wire:loading.remove wire:target="shorten">{{ __('Shorten URL') }}</span>
+                        <span wire:loading wire:target="shorten">{{ __('Shortening...') }}</span>
                     </button>
                 </div>
                 @error('original_url')
@@ -32,7 +32,7 @@
                 @if (count($systemDomains) > 1)
                     <div>
                         <label for="guest-domain-id" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">
-                            Domain
+                            {{ __('Domain') }}
                         </label>
                         <select
                             id="guest-domain-id"
@@ -51,7 +51,7 @@
 
                 <div class="{{ count($systemDomains) > 1 ? '' : 'sm:col-span-2' }}">
                     <label for="guest-custom-slug" class="block text-xs font-medium text-zinc-500 dark:text-zinc-400 mb-1">
-                        Custom Alias (optional)
+                        {{ __('Custom Alias (optional)') }}
                     </label>
                     <input
                         id="guest-custom-slug"
@@ -78,7 +78,7 @@
                         </script>
                     @elseif ($captchaDriver->value === 'recaptcha_v3')
                         <script src="https://www.google.com/recaptcha/api.js?render={{ urlencode($captchaSiteKey) }}" async defer></script>
-                        <p class="text-xs text-zinc-500 dark:text-zinc-400">Protected by Google reCAPTCHA v3.</p>
+                        <p class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Protected by Google reCAPTCHA v3.') }}</p>
                     @endif
                     @error('captcha_token')
                         <p class="text-xs text-red-600 dark:text-red-400 mt-1">{{ $message }}</p>
@@ -93,7 +93,7 @@
                 class="rounded-2xl border border-emerald-200 dark:border-emerald-900 bg-emerald-50/70 dark:bg-emerald-950/40 p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4"
             >
                 <div class="min-w-0">
-                    <p class="text-xs font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-400">Your Short Link is Ready</p>
+                    <p class="text-xs font-medium uppercase tracking-wider text-emerald-700 dark:text-emerald-400">{{ __('Your Short Link is Ready') }}</p>
                     <a href="{{ $createdShortUrl }}" target="_blank" rel="noopener noreferrer" class="block text-lg font-semibold text-zinc-900 dark:text-white truncate hover:underline">
                         {{ $createdShortUrl }}
                     </a>
@@ -104,22 +104,22 @@
                     x-on:click="navigator.clipboard.writeText(@js($createdShortUrl)); copied = true; setTimeout(() => copied = false, 2000)"
                     class="shrink-0 inline-flex items-center justify-center rounded-lg bg-emerald-600 px-4 py-2 text-sm font-medium text-white hover:bg-emerald-500 transition cursor-pointer"
                 >
-                    <span x-show="!copied">Copy Link</span>
-                    <span x-show="copied" x-cloak>Copied!</span>
+                    <span x-show="!copied">{{ __('Copy Link') }}</span>
+                    <span x-show="copied" x-cloak>{{ __('Copied!') }}</span>
                 </button>
             </div>
         @endif
     @else
         <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center space-y-4">
             <h2 class="text-lg font-semibold text-zinc-900 dark:text-white">
-                {{ $isPrivate ? 'Private Service Mode' : 'Sign In to Shorten Links' }}
+                {{ $isPrivate ? __('Private Service Mode') : __('Sign In to Shorten Links') }}
             </h2>
             <p class="text-sm text-zinc-600 dark:text-zinc-400 max-w-md mx-auto">
-                {{ $isPrivate ? 'This JoypurHost URL Shortener instance is restricted to authorized accounts.' : 'Anonymous URL shortening is disabled by the administrator.' }}
+                {{ $isPrivate ? __('This URL shortener instance is restricted to authorized accounts.') : __('Anonymous URL shortening is disabled by the administrator.') }}
             </p>
             <div class="pt-1">
                 <a href="{{ route('login') }}" class="inline-flex items-center justify-center rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-semibold text-white hover:bg-indigo-500 transition">
-                    Sign In
+                    {{ __('Sign In') }}
                 </a>
             </div>
         </div>
@@ -128,8 +128,8 @@
     @if ($showHistory && count($recentLinks) > 0)
         <div class="rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-6 space-y-4">
             <div class="flex items-center justify-between">
-                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">Your Recent Links (Last 10)</h2>
-                <span class="text-xs text-zinc-500 dark:text-zinc-400">Stored for this browser session</span>
+                <h2 class="text-sm font-semibold text-zinc-900 dark:text-zinc-100">{{ __('Your Recent Links (Last 10)') }}</h2>
+                <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ __('Stored for this browser session') }}</span>
             </div>
             <div class="divide-y divide-zinc-200 dark:divide-zinc-800">
                 @foreach ($recentLinks as $item)
@@ -147,8 +147,8 @@
                                 x-on:click="navigator.clipboard.writeText(@js($item['short_url'])); copied = true; setTimeout(() => copied = false, 1500)"
                                 class="rounded-md border border-zinc-300 dark:border-zinc-700 px-2.5 py-1 text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 cursor-pointer"
                             >
-                                <span x-show="!copied">Copy</span>
-                                <span x-show="copied" x-cloak>Copied</span>
+                                <span x-show="!copied">{{ __('Copy') }}</span>
+                                <span x-show="copied" x-cloak>{{ __('Copied') }}</span>
                             </button>
                         </div>
                     </div>

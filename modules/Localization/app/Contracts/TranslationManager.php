@@ -20,6 +20,14 @@ interface TranslationManager
     public function translate(string $key, ?string $default = null, ?string $locale = null, string $group = 'ui'): string;
 
     /**
+     * Load all cached key => value pairs for a locale and translation group
+     * (used by Laravel's unified DatabaseTranslationLoader).
+     *
+     * @return array<string, string>
+     */
+    public function loadGroup(string $locale, string $group = '*'): array;
+
+    /**
      * @return array<string, string>
      */
     public function exportJson(string $languageCode, string $group = 'ui'): array;
@@ -29,5 +37,5 @@ interface TranslationManager
      */
     public function importJson(string $languageCode, array $entries, string $group = 'ui'): int;
 
-    public function flushCache(?string $languageCode = null): void;
+    public function flushCache(?string $languageCode = null, ?string $group = null): void;
 }

@@ -47,3 +47,23 @@ it('manages database languages, JSON import/export, automatic menu display, and 
     // Unknown locale returns 404
     $this->get('/locale/xx-invalid')->assertNotFound();
 });
+
+it('serves unified database translations through Laravel native __() helper as a single source of truth', function (): void {
+    $this->withSession(['jph_locale' => 'bn'])
+        ->get('/')
+        ->assertOk()
+        ->assertSee('একটি লম্বা URL পেস্ট করুন')
+        ->assertSee('লিংক শর্ট করুন');
+
+    $this->withSession(['jph_locale' => 'bn'])
+        ->get('/pricing')
+        ->assertOk()
+        ->assertSee('সহজ ও স্বচ্ছ প্ল্যানসমূহ')
+        ->assertSee('বাৎসরিক (২ মাস সাশ্রয়)');
+
+    $this->withSession(['jph_locale' => 'bn'])
+        ->get('/login')
+        ->assertOk()
+        ->assertSee('আপনার অ্যাকাউন্টে লগইন করুন')
+        ->assertSee('ইমেইল ঠিকানা');
+});

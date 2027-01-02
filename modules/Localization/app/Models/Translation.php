@@ -28,14 +28,23 @@ class Translation extends Model
     protected static function booted(): void
     {
         static::saved(static function (self $t): void {
-            if (app()->bound(TranslationManager::class)) {
-                app(TranslationManager::class)->flushCache($t->language_code);
+            if (! app()->bound(TranslationManager::class)) {
+                return;
+            }
+
+            $manager = app(TranslationManager::class);
+            $manager->flushCache($t->language_code, $t->group);
+
+            $originalLang = $t->getOriginal('language_code');
+            $originalGroup = $t->getOriginal('group');
+            if (is_string($originalLang) && ($originalLang !== $t->language_code || $originalGroup !== $t->group)) {
+                $manager->flushCache($originalLang, is_string($originalGroup) ? $originalGroup : null);
             }
         });
 
         static::deleted(static function (self $t): void {
             if (app()->bound(TranslationManager::class)) {
-                app(TranslationManager::class)->flushCache($t->language_code);
+                app(TranslationManager::class)->flushCache($t->language_code, $t->group);
             }
         });
     }

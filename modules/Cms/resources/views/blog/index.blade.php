@@ -1,14 +1,14 @@
-<x-cms::layout :page-title="$activeCategory ? $activeCategory->name.' — Blog' : 'Blog'">
+<x-cms::layout :page-title="$activeCategory ? $activeCategory->name.' — '.__('Blog') : __('Blog')">
     <div class="space-y-8">
         <div class="space-y-2">
-            <h1 class="text-3xl font-bold tracking-tight">{{ $activeCategory ? $activeCategory->name : 'Blog & Product Updates' }}</h1>
-            <p class="text-sm text-zinc-600 dark:text-zinc-400">Guides, releases, and link-management best practices from JoypurHost.</p>
+            <h1 class="text-3xl font-bold tracking-tight">{{ $activeCategory ? $activeCategory->name : __('Blog & Product Updates') }}</h1>
+            <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Guides, releases, and link-management best practices from JoypurHost.') }}</p>
         </div>
 
         @if ($categories->isNotEmpty())
             <div class="flex flex-wrap gap-2 text-xs">
                 <a href="{{ route('cms.blog.index') }}" class="rounded-full px-3 py-1.5 font-medium {{ $activeCategory === null ? 'bg-indigo-600 text-white' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300' }}">
-                    All Posts
+                    {{ __('All Posts') }}
                 </a>
                 @foreach ($categories as $cat)
                     <a href="{{ route('cms.blog.category', ['categorySlug' => $cat->slug]) }}" class="rounded-full px-3 py-1.5 font-medium {{ $activeCategory?->id === $cat->id ? 'bg-indigo-600 text-white' : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300' }}">
@@ -20,7 +20,7 @@
 
         @if ($posts->isEmpty())
             <p class="rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-8 text-center text-sm text-zinc-500">
-                No published articles yet.
+                {{ __('No published articles yet.') }}
             </p>
         @else
             <div class="grid gap-6 md:grid-cols-2">
@@ -42,7 +42,7 @@
 
                         <div class="flex items-center justify-between text-xs text-zinc-500 pt-2 border-t border-zinc-100 dark:border-zinc-800">
                             <span>{{ $post->published_at?->format('M d, Y') }}</span>
-                            <a href="{{ route('cms.blog.show', ['slug' => $post->slug]) }}" class="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">Read more →</a>
+                            <a href="{{ route('cms.blog.show', ['slug' => $post->slug]) }}" class="font-medium text-indigo-600 dark:text-indigo-400 hover:underline">{{ __('Read more →') }}</a>
                         </div>
                     </article>
                 @endforeach

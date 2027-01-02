@@ -1,8 +1,8 @@
 <x-layouts.public :title="t_ui('nav_pricing', 'Pricing')" max-width="max-w-6xl" main-class="py-14 space-y-10">
     <div class="text-center max-w-2xl mx-auto space-y-4">
-            <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">Simple, Transparent Plans</h1>
+            <h1 class="text-3xl sm:text-4xl font-bold tracking-tight">{{ __('Simple, Transparent Plans') }}</h1>
             <p class="text-zinc-600 dark:text-zinc-400">
-                Scale your short links, QR codes, Bio profiles, custom domains, campaigns, and team workspaces with PayPal, bKash, or Bank Transfer.
+                {{ __('Scale your short links, QR codes, Bio profiles, custom domains, campaigns, and team workspaces with PayPal, bKash, or Bank Transfer.') }}
             </p>
 
             <div class="inline-flex rounded-full border border-zinc-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 p-1 text-sm" role="group" aria-label="Billing cycle">
@@ -12,7 +12,7 @@
                     aria-pressed="true"
                     class="rounded-full px-4 py-1.5 font-medium transition bg-indigo-600 text-white"
                 >
-                    Monthly
+                    {{ __('Monthly') }}
                 </button>
                 <button
                     type="button"
@@ -20,7 +20,7 @@
                     aria-pressed="false"
                     class="rounded-full px-4 py-1.5 font-medium transition text-zinc-600 dark:text-zinc-300"
                 >
-                    Yearly (Save 2 Months)
+                    {{ __('Yearly (Save 2 Months)') }}
                 </button>
             </div>
         </div>
@@ -36,7 +36,7 @@
                         <div class="flex items-center justify-between gap-2">
                             <h2 class="text-xl font-semibold">{{ $plan->name }}</h2>
                             @if ($plan->is_featured)
-                                <span class="rounded-full bg-indigo-100 dark:bg-indigo-950 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">Popular</span>
+                                <span class="rounded-full bg-indigo-100 dark:bg-indigo-950 px-2.5 py-0.5 text-xs font-semibold text-indigo-700 dark:text-indigo-300">{{ __('Popular') }}</span>
                             @endif
                         </div>
 
@@ -46,15 +46,15 @@
 
                         <div>
                             <p data-price-cycle="monthly" class="text-3xl font-bold">
-                                {{ $monthly->minorUnits === 0 ? 'Free' : $monthly->format() }}
+                                {{ $monthly->minorUnits === 0 ? __('Free') : $monthly->format() }}
                                 @if ($monthly->minorUnits > 0)
-                                    <span class="text-sm font-normal text-zinc-500">/month</span>
+                                    <span class="text-sm font-normal text-zinc-500">{{ __('/month') }}</span>
                                 @endif
                             </p>
                             <p data-price-cycle="yearly" class="hidden text-3xl font-bold">
-                                {{ $yearly->minorUnits === 0 ? 'Free' : $yearly->format() }}
+                                {{ $yearly->minorUnits === 0 ? __('Free') : $yearly->format() }}
                                 @if ($yearly->minorUnits > 0)
-                                    <span class="text-sm font-normal text-zinc-500">/year</span>
+                                    <span class="text-sm font-normal text-zinc-500">{{ __('/year') }}</span>
                                 @endif
                             </p>
                         </div>
@@ -63,8 +63,8 @@
                             @foreach ($quotas as $quota)
                                 @php $limit = $plan->toData()->quotaLimit($quota); @endphp
                                 <li class="flex justify-between">
-                                    <span>{{ $quota->label() }}</span>
-                                    <span class="font-semibold">{{ $limit === null ? 'Unlimited' : number_format($limit) }}</span>
+                                    <span>{{ __($quota->label()) }}</span>
+                                    <span class="font-semibold">{{ $limit === null ? __('Unlimited') : number_format($limit) }}</span>
                                 </li>
                             @endforeach
                         </ul>
@@ -73,7 +73,7 @@
                             @foreach ($features as $feature)
                                 @php $allowed = $plan->toData()->allowsFeature($feature); @endphp
                                 <li class="{{ $allowed ? 'text-emerald-700 dark:text-emerald-400' : 'text-zinc-400 line-through' }}">
-                                    {{ $allowed ? '✓' : '×' }} {{ $feature->label() }}
+                                    {{ $allowed ? '✓' : '×' }} {{ __($feature->label()) }}
                                 </li>
                             @endforeach
                         </ul>
@@ -82,7 +82,7 @@
                     <div>
                         @if ($monthly->minorUnits === 0)
                             <a href="{{ auth()->check() ? route('dashboard') : route('register') }}" class="block w-full rounded-xl border border-zinc-300 dark:border-zinc-700 py-2.5 text-center text-sm font-semibold hover:bg-zinc-100 dark:hover:bg-zinc-800">
-                                Start Free
+                                {{ __('Start Free') }}
                             </a>
                         @else
                             <a
@@ -91,7 +91,7 @@
                                 href="{{ route('billing.index') }}?plan={{ $plan->slug }}&cycle=monthly"
                                 class="block w-full rounded-xl bg-indigo-600 py-2.5 text-center text-sm font-semibold text-white hover:bg-indigo-700"
                             >
-                                Choose {{ $plan->name }}
+                                {{ __('Choose :plan', ['plan' => $plan->name]) }}
                             </a>
                         @endif
                     </div>

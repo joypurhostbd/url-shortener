@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace Modules\Localization\Providers;
 
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Translation\Loader as TranslationLoaderContract;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\ServiceProvider;
 use Modules\Localization\Contracts\TranslationManager;
 use Modules\Localization\Http\Middleware\ApplyActiveLocale;
 use Modules\Localization\Services\CachedTranslationManager;
+use Modules\Localization\Services\DatabaseTranslationLoader;
 
 class LocalizationServiceProvider extends ServiceProvider
 {
@@ -44,6 +47,10 @@ class LocalizationServiceProvider extends ServiceProvider
                 cachePrefix: (string) config('localization.cache_prefix', 'i18n:'),
                 ttlSeconds: max(60, (int) config('localization.cache_ttl_seconds', 3600)),
             );
+        });
+
+        $this->app->extend('translation.loader', static function (TranslationLoaderContract $loader, Application $app): TranslationLoaderContract {
+            return new DatabaseTranslationLoader($loader, $app);
         });
     }
 }

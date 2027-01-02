@@ -1,5 +1,10 @@
+@php
+    $dir = app()->bound(\Modules\Localization\Contracts\TranslationManager::class)
+        ? app(\Modules\Localization\Contracts\TranslationManager::class)->currentDirection()
+        : 'ltr';
+@endphp
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" class="dark">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" dir="{{ $dir }}" class="dark">
     <head>
         @include('partials.head')
     </head>

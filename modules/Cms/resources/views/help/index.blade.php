@@ -1,28 +1,28 @@
-<x-cms::layout page-title="Help Center & FAQ">
+<x-cms::layout :page-title="__('Help Center & FAQ')">
     <div class="space-y-8">
         <div class="text-center max-w-2xl mx-auto space-y-4">
-            <h1 class="text-3xl font-bold tracking-tight">Help Center &amp; Knowledge Base</h1>
-            <p class="text-sm text-zinc-600 dark:text-zinc-400">Find answers about short links, custom domains, API keys, billing, and integrations.</p>
+            <h1 class="text-3xl font-bold tracking-tight">{{ __('Help Center & Knowledge Base') }}</h1>
+            <p class="text-sm text-zinc-600 dark:text-zinc-400">{{ __('Find answers about short links, custom domains, API keys, billing, and integrations.') }}</p>
 
             <form method="GET" action="{{ route('cms.help.index') }}" class="flex gap-2">
                 <input
                     type="search"
                     name="q"
                     value="{{ $search }}"
-                    placeholder="Search help articles (e.g. DNS, API, bKash)..."
+                    placeholder="{{ __('Search help articles (e.g. DNS, API, bKash)...') }}"
                     class="flex-1 rounded-xl border border-zinc-300 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-4 py-2.5 text-sm"
                 />
                 <button type="submit" class="rounded-xl bg-indigo-600 px-5 py-2.5 text-sm font-medium text-white hover:bg-indigo-700">
-                    Search
+                    {{ __('Search') }}
                 </button>
             </form>
         </div>
 
         @if ($search !== '')
             <div class="space-y-3">
-                <h2 class="text-base font-semibold">Search Results for "{{ $search }}" ({{ $results->count() }})</h2>
+                <h2 class="text-base font-semibold">{{ __('Search Results for ":query" (:count)', ['query' => $search, 'count' => $results->count()]) }}</h2>
                 @if ($results->isEmpty())
-                    <p class="text-sm text-zinc-500">No matching articles found.</p>
+                    <p class="text-sm text-zinc-500">{{ __('No matching articles found.') }}</p>
                 @else
                     <div class="space-y-2">
                         @foreach ($results as $article)

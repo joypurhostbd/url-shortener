@@ -78,6 +78,18 @@ final class CachedTranslationManager implements TranslationManager
         return 'ltr';
     }
 
+    public function loadGroup(string $locale, string $group = '*'): array
+    {
+        $normalizedLocale = strtolower(trim($locale));
+        $normalizedGroup = trim($group) !== '' ? trim($group) : '*';
+
+        if ($normalizedLocale === '') {
+            return [];
+        }
+
+        return $this->groupMap($normalizedLocale, $normalizedGroup);
+    }
+
     public function translate(string $key, ?string $default = null, ?string $locale = null, string $group = 'ui'): string
     {
         $targetLocale = strtolower(trim($locale ?? app()->getLocale()));
@@ -133,17 +145,47 @@ final class CachedTranslationManager implements TranslationManager
             $count++;
         }
 
-        $this->flushCache($code);
+        $this->flushCache($code, $group);
 
         return $count;
     }
 
-    public function flushCache(?string $languageCode = null): void
+    public function flushCache(?string $languageCode = null, ?string $group = null): void
     {
+        $codes = [];
+
+        if ($languageCode !== null && trim($languageCode) !== '') {
+            $codes[] = strtolower(trim($languageCode));
+        } else {
+            foreach ($this->activeLanguages() as $lang) {
+                $codes[] = strtolower($lang->code);
+            }
+        }
+
         $this->cache->forget($this->cachePrefix.'languages:active');
 
-        if ($languageCode !== null && $languageCode !== '') {
-            $this->cache->forget($this->cachePrefix.'strings:'.strtolower($languageCode).':ui');
+        foreach (array_unique($codes) as $code) {
+            $groups = ['ui', '*'];
+
+            if ($group !== null && trim($group) !== '') {
+                $groups[] = trim($group);
+            } elseif (Schema::hasTable('translations')) {
+                $dbGroups = Translation::query()
+                    ->where('language_code', $code)
+                    ->distinct()
+                    ->pluck('group')
+                    ->all();
+
+                foreach ($dbGroups as $g) {
+                    if (is_string($g) && $g !== '') {
+                        $groups[] = $g;
+                    }
+                }
+            }
+
+            foreach (array_unique($groups) as $g) {
+                $this->cache->forget($this->cachePrefix.'strings:'.$code.':'.$g);
+            }
         }
     }
 
