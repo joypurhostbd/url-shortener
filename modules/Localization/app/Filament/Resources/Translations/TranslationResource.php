@@ -54,8 +54,16 @@ class TranslationResource extends Resource
             ->columns([
                 TextColumn::make('language_code')->label('Locale')->badge()->searchable()->sortable(),
                 TextColumn::make('group')->fontFamily('mono'),
-                TextColumn::make('key')->fontFamily('mono')->searchable()->sortable(),
-                TextColumn::make('value')->limit(60)->searchable(),
+                TextColumn::make('key')
+                    ->fontFamily('mono')
+                    ->limit(40)
+                    ->tooltip(static fn (Translation $record): string => $record->key)
+                    ->searchable()
+                    ->sortable(),
+                TextColumn::make('value')
+                    ->limit(45)
+                    ->tooltip(static fn (Translation $record): string => $record->value)
+                    ->searchable(),
             ])
             ->recordActions([
                 EditAction::make(),
