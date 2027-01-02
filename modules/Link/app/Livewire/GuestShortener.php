@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Modules\Link\Livewire;
 
+use App\Models\User;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Validation\ValidationException;
@@ -62,13 +63,16 @@ class GuestShortener extends Component
             'domain_id' => ['nullable', 'integer'],
         ]);
 
-        $tokenHash = auth()->check()
+        $authenticatedUser = auth()->user();
+        $userId = $authenticatedUser instanceof User ? $authenticatedUser->id : null;
+
+        $tokenHash = $userId !== null
             ? null
             : $anonymousTokens->ensureTokenHash();
 
         $link = $creator->execute(new CreateLinkData(
             originalUrl: $this->original_url,
-            userId: auth()->id() !== null ? (int) auth()->id() : null,
+            userId: $userId,
             domainId: $this->domain_id,
             customSlug: $this->custom_slug !== '' ? $this->custom_slug : null,
             anonymousTokenHash: $tokenHash,

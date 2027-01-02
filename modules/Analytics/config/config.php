@@ -9,4 +9,5 @@ return [
     'default_range_days' => (int) env('ANALYTICS_DEFAULT_RANGE_DAYS', 30),
     'allowed_ranges' => [7, 30, 90],
     'export_max_rows' => (int) env('ANALYTICS_EXPORT_MAX_ROWS', 50000),
+    'recording_mode' => env('ANALYTICS_RECORDING_MODE', 'after_response'),
 ];

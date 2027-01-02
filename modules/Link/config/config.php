@@ -7,6 +7,7 @@ return [
 
     'cache_prefix' => env('LINK_CACHE_PREFIX', 'link:resolve:'),
     'cache_ttl_seconds' => (int) env('LINK_CACHE_TTL', 3600),
+    'click_count_mode' => env('LINK_CLICK_COUNT_MODE', 'after_response'),
 
     'slug_length' => (int) env('LINK_SLUG_LENGTH', 6),
     'slug_max_attempts' => (int) env('LINK_SLUG_MAX_ATTEMPTS', 12),

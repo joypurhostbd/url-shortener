@@ -141,7 +141,7 @@
                             <p class="text-xs text-zinc-500 dark:text-zinc-400 truncate">{{ $item['original_url'] }}</p>
                         </div>
                         <div class="flex items-center gap-3 shrink-0">
-                            <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $item['clicks_count'] }} clicks</span>
+                            <span class="text-xs text-zinc-500 dark:text-zinc-400">{{ $item['clicks_count'] }} {{ \Illuminate\Support\Str::plural('click', $item['clicks_count']) }}</span>
                             <button
                                 type="button"
                                 x-on:click="navigator.clipboard.writeText(@js($item['short_url'])); copied = true; setTimeout(() => copied = false, 1500)"
